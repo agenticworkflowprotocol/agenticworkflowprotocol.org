@@ -378,6 +378,10 @@ No implementation of this AEP exists at the time of writing. `WorkflowRun.spec.w
    deprecated in the next API version?
 3. Should the platform be able to require pins on platform-owned references for selected
    workflows (for example production), and where would that rule live: ceiling or policy?
+4. Rule 4 of section 3.13 does not list `Policy`. An entry of `policies.include` that the author
+   chooses needs an exact `version` today; without a pin, a loosened policy applies without a
+   review of the workflow. Should such entries need a pin under the `security` profile, unlike
+   policies the platform attaches with `targetRefs`?
 
 ## Decision
 

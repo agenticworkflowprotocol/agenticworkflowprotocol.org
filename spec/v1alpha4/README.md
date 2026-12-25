@@ -1809,9 +1809,9 @@ policies:
 | `production.allow: false` | deny actions matching `production.deploy` |
 
 A shorthand with the value `true` adds no rule: it does not allow the action, it only leaves it
-without a policy restriction. `git.allowPush: true` therefore does not permit a push; a push runs
-only if the permissions allow `git.push` ([section 7.5](#75-tool-governance-permissions)) and no
-other rule denies it ([section 8.4](#84-decision-combination)). `include` lists `Policy`
+without a policy restriction. `git.allowPush: true` therefore does not permit a push; whether a
+push runs is decided by the permissions ([section 7.5](#75-tool-governance-permissions)) and the
+other rules ([section 8.4](#84-decision-combination)). `include` lists `Policy`
 manifests by `name` and exact `version`, optionally with `digest`; resolution follows the rules
 for agent references ([section 5.4.2](#542-agent-references)).
 

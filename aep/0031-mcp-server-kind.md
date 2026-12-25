@@ -31,7 +31,7 @@ object with `ref: {name, version, digest}`, where `version` and `digest` are opt
 
 With AEP-0007 as drafted, a workflow that uses an MCP server repeats the connection in
 `spec.mcpServers[]`: transport, `url`, `auth` and either an inline catalog or a reference to an
-`McpCatalog`. Two problems follow:
+`McpCatalog`. Three problems follow:
 
 - **Repetition.** Forty workflows that use the same ticket server repeat its transport, its
   authorization metadata and its catalog reference forty times. A change of the server's scopes or
@@ -121,7 +121,9 @@ Rules:
 3. `profiles` restricts the action groups of the catalog (AEP-0007 rule 2) to the listed profiles;
    a listed profile that the object does not define is an error. Permissions (spec 7.5) still
    decide which actions an agent may call.
-4. Under the `security` profile, a reference MUST carry `version` or `digest` (AEP-0029).
+4. An `McpServer` is an object the platform owns: a reference to it needs no `version` or `digest`
+   under the `security` profile (AEP-0029, section 3.13 rule 5). A runtime or platform
+   configuration MAY require one (rule 4 there).
 5. `mcpServers[].catalog.ref` of AEP-0007 is removed; an inline `catalog` stays allowed.
 
 ## Examples
@@ -179,7 +181,7 @@ spec:
   mcpServers:
     - name: tickets
       ref:
-        name: tickets      # version and digest optional; required under the security profile
+        name: tickets      # version and digest are optional assertions
       profiles: [read]
   agents:
     - id: researcher
@@ -207,8 +209,7 @@ configuration; with `scopes: from-catalog` and only the `read` profile granted, 
 - `McpServer` entry of `spec.mcpServers`: `oneOf` inline declaration and reference (`name`, `ref`,
   `profiles`); `catalog.ref` removed.
 - Semantic rules: `mcpserver.connection-data` (`url`, `image`, `command` or a credential in an
-  `McpServer`), `mcpserver.ref-and-inline`, `mcpserver.unknown-profile`;
-  `security.mcpserver-pin-required` under the security profile.
+  `McpServer`), `mcpserver.ref-and-inline`, `mcpserver.unknown-profile`.
 - CRD: plural `mcpservers`, namespaced (see open question 1), with a `status` subresource.
 
 ## Conformance impact
@@ -218,7 +219,7 @@ configuration; with `scopes: from-catalog` and only the `read` profile granted, 
 - `audit`: name, version and digest of the resolved `McpServer` in the reproducibility record.
 - New cases: `valid/5.5.6-mcpserver.yaml`, `valid/5.5.1-mcpserver-ref.yaml`; invalid:
   `5.5.6-mcpserver-with-url.yaml`, `5.5.6-mcpserver-with-secret.yaml`,
-  `5.5.1-ref-and-inline.yaml`, `5.5.1-unknown-profile.yaml`, `5.5.1-ref-unpinned-security.yaml`.
+  `5.5.1-ref-and-inline.yaml`, `5.5.1-unknown-profile.yaml`.
 
 ## Compatibility and migration
 
@@ -231,8 +232,8 @@ against the draft of AEP-0007 replaces `catalog.ref` by `ref` and moves `transpo
 
 - Pinning moves from the reference to the record: without `version` or `digest`, a reviewed change
   of the object applies to every workflow that references it. That is the intent for objects owned
-  by the platform; the `security` profile and policies can require a pin, and the record shows what
-  was resolved.
+  by the platform (AEP-0029); a platform configuration or a policy can require a pin, and the
+  record shows what was resolved.
 - A server that changes a tool after review is still caught by the definition digest (AEP-0007
   rule 4), independent of how the object is referenced.
 - Keeping the URL out of the object moves a governance-relevant decision to the runtime; AEP-0021
@@ -270,14 +271,14 @@ implementation of this AEP exists.
 
 1. Scope: is an `McpServer` namespaced like the other AWP kinds, or cluster-scoped like
    `StorageClass`, so that one platform team describes a server for all namespaces? A namespaced
-   object with a reference grant (AEP-0029) is the alternative.
+   object needs references across scopes to be shared, which AEP-0029 leaves out (non-goal).
 2. Runtimes without bindings: may an `McpServer` carry an OPTIONAL `url` that a runtime uses only
    when its configuration has none, or does that undo rule 1?
 3. Should built-in tool sources (`shell`) get an object of their own in the same shape?
 
 ## Decision
 
--
+Not decided.
 
 ## References
 

@@ -369,6 +369,8 @@ current draft. `v1alpha3` keeps what it has and only gets errata.
 | 0021 | Extension model (concept) | proposed for `v1alpha4`, not applied | D20, D22, D24 |
 | 0023-0027 | Step isolation, event triggers, state, interactive execution, agent engine | proposed for `v1alpha4`, not applied | D18, D24 |
 | 0028 | Workflow steps (`type: workflow`) | `v1alpha4`, accepted and in the draft | D23 |
+| 0029-0031 | References by name, kinds `Model` and `McpServer` | proposed for `v1alpha4`, not applied; 0030 proposes to revisit D10 | D18, D21 |
+| 0032-0033 | Policy syntax, durations | proposed for the API version after `v1alpha4`, not applied | D18, D21 |
 
 Since D19 `v1alpha2` exists as a draft, since D22 `v1alpha3` was the current draft. Since D23
 `v1alpha4` (`v1alpha3` plus AEPs 0001 and 0028) exists, since D24 it is the current draft. `v1alpha4` is

@@ -167,7 +167,8 @@ every secret whose destination is an HTTP host.
 ### Execution identity as a credential (sections 5.4.4, 5.5.1, 7.9)
 
 Some destinations accept an identity token instead of a stored secret. A credential object
-(`mcpServers[].auth`, `auth` of a remote agent, `secrets[].deliver`) MAY use:
+(`mcpServers[].auth`, `auth` of a remote agent) MAY use, next to the `method` values of
+[AEP-0007](0007-mcp-connection-catalog.md):
 
 | Field | Type | Description |
 | ----- | ---- | ----------- |
@@ -378,6 +379,9 @@ ports, and no isolation class above `container` is deployed.
 6. Should `deliver` also offer a query parameter or a client certificate, or is a header enough?
 7. Should the claims of a `workloadIdentity` token have fixed names (for example following the
    SPIFFE or OpenID Connect conventions), so that destinations can validate them portably?
+8. Should a destination that a step itself connects to (for example the ticket system of a
+   command step) be able to receive a `workloadIdentity` token as a delivered header? It would
+   need a declaration outside `secrets`, because no secret is stored.
 
 ## Decision
 
