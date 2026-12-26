@@ -3306,6 +3306,289 @@
       "section": "5.5.5",
       "rule": "baseUrl may have a port and a path with a trailing slash; a path may mix literal text and parameters in a segment.",
       "expect": "valid"
+    },
+    {
+      "id": "3.12-when-at-the-limits",
+      "file": "valid/3.12-when-at-the-limits.yaml",
+      "section": "3.12",
+      "rule": "A condition exactly at a limit is accepted: 128 tokens, depth 16, 16 path segments, 32 list items, a string literal of 256 characters, index 10000, 512 characters.",
+      "expect": "valid"
+    },
+    {
+      "id": "3.12-when-too-many-tokens",
+      "file": "invalid/3.12-when-too-many-tokens.yaml",
+      "section": "3.12",
+      "rule": "A condition has at most 128 tokens.",
+      "expect": "invalid",
+      "code": "when.limit-exceeded",
+      "path": "/spec/workflow/1/when"
+    },
+    {
+      "id": "3.12-when-too-deep",
+      "file": "invalid/3.12-when-too-deep.yaml",
+      "section": "3.12",
+      "rule": "A condition has at most nesting depth 16; each pair of parentheses is one level.",
+      "expect": "invalid",
+      "code": "when.limit-exceeded",
+      "path": "/spec/workflow/1/when"
+    },
+    {
+      "id": "3.12-when-too-many-path-segments",
+      "file": "invalid/3.12-when-too-many-path-segments.yaml",
+      "section": "3.12",
+      "rule": "A path has at most 16 segments after the output or input name.",
+      "expect": "invalid",
+      "code": "when.limit-exceeded",
+      "path": "/spec/workflow/1/when"
+    },
+    {
+      "id": "3.12-when-too-many-list-items",
+      "file": "invalid/3.12-when-too-many-list-items.yaml",
+      "section": "3.12",
+      "rule": "A list has at most 32 items.",
+      "expect": "invalid",
+      "code": "when.limit-exceeded",
+      "path": "/spec/workflow/1/when"
+    },
+    {
+      "id": "3.12-when-string-too-long",
+      "file": "invalid/3.12-when-string-too-long.yaml",
+      "section": "3.12",
+      "rule": "A string literal has at most 256 characters.",
+      "expect": "invalid",
+      "code": "when.limit-exceeded",
+      "path": "/spec/workflow/1/when"
+    },
+    {
+      "id": "3.12-when-index-too-large",
+      "file": "invalid/3.12-when-index-too-large.yaml",
+      "section": "3.12",
+      "rule": "An index is at most 10000.",
+      "expect": "invalid",
+      "code": "when.limit-exceeded",
+      "path": "/spec/workflow/1/when"
+    },
+    {
+      "id": "3.9-agent-expression-references",
+      "file": "valid/3.9-agent-expression-references.yaml",
+      "section": "3.9",
+      "rule": "permissions resources of an Agent are expression-enabled; execution.environment needs no step.",
+      "expect": "valid"
+    },
+    {
+      "id": "3.9-agent-step-reference",
+      "file": "valid/3.9-agent-step-reference.yaml",
+      "section": "3.9",
+      "rule": "steps.<id> is only used in a step that depends on <id>; an Agent has no steps. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.agent-step-reference"
+    },
+    {
+      "id": "3.9-agent-iteration-reference",
+      "file": "valid/3.9-agent-iteration-reference.yaml",
+      "section": "3.9",
+      "rule": "forEach.* is only used in task and env of a step that declares forEach; an Agent has no steps. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.agent-iteration-reference"
+    },
+    {
+      "id": "5.7-retries-within-agent-max-retries",
+      "file": "valid/5.7-retries-within-agent-max-retries.yaml",
+      "section": "5.7",
+      "rule": "retries may equal the effective maxRetries: the minimum of workflow (2), agent (1) and step.",
+      "expect": "valid"
+    },
+    {
+      "id": "5.7-retries-exceed-agent-max-retries",
+      "file": "valid/5.7-retries-exceed-agent-max-retries.yaml",
+      "section": "5.7",
+      "rule": "Limits are nested: retries above the maxRetries of the step's agent exceed the effective limit. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.retries-exceed-agent-budget"
+    },
+    {
+      "id": "5.7-retries-without-max-retries",
+      "file": "valid/5.7-retries-without-max-retries.yaml",
+      "section": "5.7",
+      "rule": "retries without maxRetries on any level: 5.7 gives maxRetries the default 0, 5.6.1 limits retries only \"if set\". Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.retries-without-max-retries"
+    },
+    {
+      "id": "5.3-default-outside-enum",
+      "file": "valid/5.3-default-outside-enum.yaml",
+      "section": "5.3",
+      "rule": "A default that is not an enum value is not a structural error; validators SHOULD warn, because executions that use it would not start.",
+      "expect": "valid",
+      "warning": "lint.input-default-not-allowed"
+    },
+    {
+      "id": "5.3-default-outside-pattern",
+      "file": "valid/5.3-default-outside-pattern.yaml",
+      "section": "5.3",
+      "rule": "A default that does not match pattern is not a structural error; validators SHOULD warn, because executions that use it would not start.",
+      "expect": "valid",
+      "warning": "lint.input-default-not-allowed"
+    },
+    {
+      "id": "5.6.5-for-each-extensions",
+      "file": "valid/5.6.5-for-each-extensions.yaml",
+      "section": "3.3",
+      "rule": "forEach is an object with defined fields and MAY have extensions.",
+      "expect": "valid"
+    },
+    {
+      "id": "7.6-approval-step-without-approvers",
+      "file": "valid/7.6-approval-step-without-approvers.yaml",
+      "section": "7.6",
+      "rule": "An approval step without approvers names nobody who may approve. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.approval-without-approvers"
+    },
+    {
+      "id": "7.6-approval-step-empty-approvers",
+      "file": "valid/7.6-approval-step-empty-approvers.yaml",
+      "section": "7.6",
+      "rule": "An empty approvers list names nobody who may approve. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.approval-without-approvers"
+    },
+    {
+      "id": "7.6-required-for-without-approvers",
+      "file": "valid/7.6-required-for-without-approvers.yaml",
+      "section": "7.6",
+      "rule": "approval.requiredFor without approvers gates actions that nobody may approve. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.approval-without-approvers"
+    },
+    {
+      "id": "8.2-require-approval-rule-without-approvers",
+      "file": "valid/8.2-require-approval-rule-without-approvers.yaml",
+      "section": "8.2",
+      "rule": "A rule with effect requireApproval whose approval names no approvers. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.approval-without-approvers"
+    },
+    {
+      "id": "5.5.4-action-keys-matched",
+      "file": "valid/5.5.4-action-keys-matched.yaml",
+      "section": "5.5.4",
+      "rule": "Keys that match: a well-known action, a group, a member of a group, a tool of a declared MCP server and wildcards on them.",
+      "expect": "valid"
+    },
+    {
+      "id": "5.5.4-required-for-key-unmatched",
+      "file": "valid/5.5.4-required-for-key-unmatched.yaml",
+      "section": "5.5.4",
+      "rule": "A requiredFor key that is no well-known action, no group and no tool of a server the workflow uses matches no action; the gate it was written for does not exist. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.action-key-unmatched"
+    },
+    {
+      "id": "5.5.4-permission-key-unmatched",
+      "file": "valid/5.5.4-permission-key-unmatched.yaml",
+      "section": "5.5.4",
+      "rule": "A permission key that matches no action of the workflow restricts nothing. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.action-key-unmatched"
+    },
+    {
+      "id": "7.2-data-policy-unknown-input",
+      "file": "valid/7.2-data-policy-unknown-input.yaml",
+      "section": "7.2",
+      "rule": "dataPolicy.inputs names a declared input; another name classifies nothing. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.data-policy-unknown-input"
+    },
+    {
+      "id": "7.2-data-policy-unknown-output",
+      "file": "valid/7.2-data-policy-unknown-output.yaml",
+      "section": "7.2",
+      "rule": "dataPolicy.outputs names an output that a step declares; another name classifies nothing. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.data-policy-unknown-output"
+    },
+    {
+      "id": "5.6.4-approval-step-outputs",
+      "file": "valid/5.6.4-approval-step-outputs.yaml",
+      "section": "5.6.4",
+      "rule": "Approval steps produce no outputs; a declared output is never produced. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.approval-step-outputs"
+    },
+    {
+      "id": "5.6.4-input-step-other-output",
+      "file": "valid/5.6.4-input-step-other-output.yaml",
+      "section": "5.6.4",
+      "rule": "An input step provides the output answer; another declared output is never produced. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.input-step-output"
+    },
+    {
+      "id": "7.6-approval-step-condition-on-input",
+      "file": "valid/7.6-approval-step-condition-on-input.yaml",
+      "section": "7.6",
+      "rule": "An approval step may have a condition on an input or on the environment: the value is fixed when the execution starts.",
+      "expect": "valid"
+    },
+    {
+      "id": "7.6-approval-step-condition-on-step-output",
+      "file": "valid/7.6-approval-step-condition-on-step-output.yaml",
+      "section": "12",
+      "rule": "A condition on an approval step that reads a step output lets the step that wrote it skip the approval; the dependent steps still run. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.approval-condition-on-step-output"
+    },
+    {
+      "id": "5.6.6-workflow-step-version-ranges",
+      "file": "valid/5.6.6-workflow-step-version-ranges.yaml",
+      "section": "5.6.6",
+      "rule": "workflow.version is an exact version or a range: comparators, caret, tilde, x-ranges, hyphen ranges and alternatives.",
+      "expect": "valid"
+    },
+    {
+      "id": "5.6.6-workflow-step-version-not-a-range",
+      "file": "valid/5.6.6-workflow-step-version-not-a-range.yaml",
+      "section": "5.6.6",
+      "rule": "workflow.version is an exact version or a range; no version satisfies another string. Accepted in v1; validators SHOULD warn.",
+      "expect": "valid",
+      "warning": "lint.workflow-version-not-a-range"
+    },
+    {
+      "id": "3.13-agent-ref-name-not-dns-label",
+      "file": "invalid/3.13-agent-ref-name-not-dns-label.yaml",
+      "section": "3.13",
+      "rule": "The name of a reference is the metadata.name of the target, a DNS-1123 label.",
+      "expect": "invalid",
+      "code": "schema.pattern",
+      "path": "/spec/agents/1/ref/name"
+    },
+    {
+      "id": "3.13-model-ref-name-not-dns-label",
+      "file": "invalid/3.13-model-ref-name-not-dns-label.yaml",
+      "section": "3.13",
+      "rule": "model.ref names a Model by metadata.name, a DNS-1123 label.",
+      "expect": "invalid",
+      "code": "schema.pattern",
+      "path": "/spec/agents/1/model/ref/name"
+    },
+    {
+      "id": "3.13-include-name-not-dns-label",
+      "file": "invalid/3.13-include-name-not-dns-label.yaml",
+      "section": "3.13",
+      "rule": "policies.include names a Policy by metadata.name, a DNS-1123 label.",
+      "expect": "invalid",
+      "code": "schema.pattern",
+      "path": "/spec/policies/include/0/name"
+    },
+    {
+      "id": "8.3-expression-without-operator",
+      "file": "invalid/8.3-expression-without-operator.yaml",
+      "section": "8.3",
+      "rule": "A match expression has key, operator and values; extensions alone are not a condition.",
+      "expect": "invalid",
+      "code": "schema.required",
+      "path": "/spec/rules/0/when/0"
     }
   ]
 }

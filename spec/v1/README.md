@@ -1325,6 +1325,7 @@ there), combined with the step output interface of [section 5.6.4](#564-step-out
 | `items` | string | yes | Exactly one reference, and nothing else: `${{ inputs.<name> }}` of an input with `type: array`, or `${{ steps.<step-id>.outputs.<name> }}` of a step this step depends on. |
 | `maxItems` | integer | yes | Maximum number of items, at least `1`. |
 | `concurrency` | integer | no | Maximum number of item runs at the same time. Default `1`. MUST NOT exceed the effective `budget.resources.maxConcurrency`. |
+| `extensions` | object | no | Extension fields ([section 3.3](#33-unknown-fields-and-extensions)). |
 
 ```yaml
 workflow:
@@ -3123,6 +3124,7 @@ manifest that was valid before stays valid with the same meaning.
 | Date | Addition | Sections | Decision |
 | ---- | -------- | -------- | -------- |
 | 2026-12-26 | HTTP APIs: `spec.httpApis`, tool steps on their operations, the profile `http` ([AEP-0034](../../aep/0034-http-apis.md)). | 3.3, 5.5.3, 5.5.5, 5.6.7, 7.5.1, 7.9, 10.4, 11.2, 12 | [D27](../../docs/decisions.md#d27-http-apis-are-the-first-addition-to-v1) |
+| 2026-12-26 | `forEach.extensions`: the schema did not allow the `extensions` field that [section 3.3](#33-unknown-fields-and-extensions) gives every object in `spec` (erratum of the schema). | 5.6.5 | - |
 
 ## 15. References
 

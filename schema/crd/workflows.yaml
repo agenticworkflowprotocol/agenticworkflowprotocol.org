@@ -6179,6 +6179,11 @@ spec:
                           concurrency:
                             minimum: 1
                             type: integer
+                          extensions:
+                            description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
+                            type: object
+                            additionalProperties:
+                              x-kubernetes-preserve-unknown-fields: true
                         x-kubernetes-preserve-unknown-fields: true
                       tool:
                         description: "The one tool a tool step calls (spec 5.6.7): a tool of a declared MCP server, an operation of a declared HTTP API (spec 5.5.5), or a built-in tool of the runtime when server is absent."

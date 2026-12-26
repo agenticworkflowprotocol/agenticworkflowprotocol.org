@@ -1,0 +1,23 @@
+# Conformance case 3.9-agent-expression-references
+# Spec section 3.9: permissions resources of an Agent are expression-enabled; execution.environment needs no step.
+# Expected: valid
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Agent
+metadata:
+  name: conformance-agent
+spec:
+  version: 1.0.0
+  owner:
+    team: conformance-team
+  classification: internal
+  model:
+    provider: ollama
+    name: qwen3
+  instructions: Extract fields.
+  permissions:
+    default: deny
+    tools:
+      tools.read:
+        allow: true
+        resources:
+          - repo:${{ execution.environment }}
