@@ -1,6 +1,6 @@
 # Conformance case 5.5.5-http-api-parameter-twice
 # Spec section 5.5.5: An argument is used once: in the path, in query or as body.
-# Expected: invalid (http.parameter-duplicate at /spec/httpApis/0/operations/0/query/0)
+# Expected: invalid (http.parameter-duplicate at /spec/httpApis/0/operations/0/query/1)
 apiVersion: awp.agenticworkflowprotocol.org/v1
 kind: Workflow
 metadata:
@@ -43,6 +43,7 @@ spec:
           method: GET
           path: /issue/{id}
           query:
+            - fields
             - id
         - name: writeTicket
           description: Replace summary and description of one ticket.

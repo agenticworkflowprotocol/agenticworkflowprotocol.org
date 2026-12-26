@@ -48,14 +48,14 @@ schema. The model never reaches the ticket system.
 
 ## Specification
 
-New section 5.5.5 of `v1`. The text below is the normative text.
+New section 5.5.5 of `v1`. The specification holds the normative text; the tables and rules below summarize it.
 
 `spec.httpApis` declares HTTP APIs whose operations tool steps may call.
 
 | Field | Type | Req. | Description |
 | ----- | ---- | ---- | ----------- |
-| `name` | string | yes | Name of the API, referenced by `tool.server` of tool steps. MUST be unique among `spec.httpApis` and `spec.mcpServers`. |
-| `baseUrl` | string | yes | URL that every request of the API starts with. MUST use `https` and MUST NOT contain user information, a query or a fragment. Not expression-enabled. |
+| `name` | string | yes | Name of the API, referenced by `tool.server` of tool steps. Unique among `spec.httpApis` and `spec.mcpServers`; the first segments of the well-known actions and `command` are reserved. |
+| `baseUrl` | string | yes | `https://`, a lower-case DNS host name (no IP address), an optional port and an optional path of literal segments. No user information, query, fragment, percent-encoding, backslash, empty or dot segment, parameter or expression. |
 | `auth.secretRef` | string | cond. | REQUIRED when `auth` is present: the credential (spec 7.9). The `scope` of the secret MUST include the name of the API. |
 | `auth.scheme` | string | no | `bearer` (default), `basic` or `header`. |
 | `auth.header` | string | cond. | REQUIRED for `scheme: header` and only allowed there. |
@@ -67,7 +67,7 @@ New section 5.5.5 of `v1`. The text below is the normative text.
 | `name` | string | yes | The `tool.name` of a tool step. Unique within the API. |
 | `description` | string | no | Free text. |
 | `method` | string | yes | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. |
-| `path` | string | yes | Path below `baseUrl`; `{name}` is a path parameter. No query, no fragment, no segment `.` or `..`. |
+| `path` | string | yes | Path below `baseUrl`; `{name}` is a path parameter. No query, fragment, percent-encoding, backslash, empty segment or segment `.` or `..`. |
 | `query` | list of string | no | Arguments sent as query parameters. |
 | `body` | string | no | Argument whose value is the JSON request body. Not allowed for `GET`. |
 
@@ -78,12 +78,17 @@ Rules (spec 5.5.5, items 1 to 8):
    path parameter.
 2. **Tool step.** `tool.server` names the API, `tool.name` the operation. All rules of tool steps
    (spec 5.6.7) apply; the action identifier is `<api>.<operation>`. Agents cannot use HTTP APIs.
-3. **Request.** The URL is `baseUrl` plus `path`; path and query arguments are percent-encoded so
-   that an argument cannot add a path segment or a parameter; the body is JSON. No argument and no
-   expression can set a header.
-4. **Fixed target.** Only the scheme, host and port of `baseUrl`; no redirects; TLS verification.
-   With `permissions.network.egress: deny`, the host MUST be in `allowHosts`.
-5. **Credential.** Only from `auth`, only to the host of `baseUrl`, redacted everywhere else.
+3. **Request.** The URL is `baseUrl` plus `path`, joined as text and never resolved as a URI
+   reference; path and query arguments are percent-encoded (UTF-8) so that an argument cannot add
+   a path segment or a parameter; the body is JSON. No argument and no expression can set a
+   header. The request is built before permissions and approvals are evaluated. A `null` query or
+   body argument is not sent.
+4. **Fixed target.** Only the scheme, host and port of `baseUrl`; no redirects; TLS verification;
+   the operator can restrict hosts, and loopback, link-local and private addresses are refused by
+   default, checked on the connection. With `permissions.network.egress: deny`, the host MUST be
+   in `allowHosts`.
+5. **Credential.** Only from `auth`, only to the scheme, host and port of `baseUrl`, redacted
+   everywhere else, also in the form in which it is sent.
 6. **Result.** `2xx` is success: JSON becomes structured content, anything else text. Every other
    status code, a transport error or an oversized response fails the step with `toolError`.
 7. **Retries.** `retries` send the request again; a lint warning for `POST` and `PATCH`.
@@ -163,7 +168,9 @@ Semantic rules (reference checker, `schema/README.md`):
 | `name.duplicate` | error | API names are unique among HTTP APIs and MCP servers; operation names and header names are unique within an API. |
 | `secretRef.undeclared`, `secretRef.scope` | error | `auth.secretRef` names a declared secret scoped to the API. |
 | `http.header-reserved` | error | A fixed header or `auth.header` uses a reserved name. |
-| `http.path-invalid` | error | A path has a segment `.` or `..` or malformed braces. |
+| `http.name-reserved` | error | The name of an HTTP API is the first segment of a well-known action, or `command`. |
+| `http.port-invalid` | error | The port of `baseUrl` is not between 1 and 65535. |
+| `http.path-invalid` | error | A path, or the path of `baseUrl`, has a segment `.` or `..`. |
 | `http.parameter-duplicate` | error | An argument name occurs more than once in path, query and body. |
 | `http.body-not-allowed` | error | A `GET` operation declares `body`. |
 | `http.host-not-allowed` | error | Network egress is denied and `allowHosts` does not list the host of `baseUrl`. |
@@ -177,10 +184,12 @@ Semantic rules (reference checker, `schema/README.md`):
 
 - New profile `http` (depends on `core`). `spec.httpApis` and tool steps on an HTTP API belong to
   it (spec 3.3). A runtime without the profile rejects such a manifest.
-- 36 new cases in `conformance/v1/` (suite version `0.2.0`): 6 valid (`5.5.5-http-api-tool-steps`,
-  `-minimal`, `-auth-header`, `-next-to-mcp`, `-retry-idempotent`, `-host-allowed`) and 30 invalid,
-  one or more per rule above and per schema constraint (`https`, user information, query,
-  expression in `baseUrl`, method, path, header value, `auth`, unknown field, profile).
+- 60 new cases in `conformance/v1/` (suite version `0.2.0`): 7 valid and 53 invalid. The invalid
+  cases cover each semantic rule above and each schema constraint: the host grammar (IP address,
+  number, upper case, non-ASCII, parameter or expression in the host, backslash), port, user
+  information, query, fragment, percent-encoding, empty and dot segments in `baseUrl` and `path`,
+  method, headers, `auth`, reserved names, unknown fields and the profile.
+- `defaults.profiles` of the index lists `http`.
 - The example `ticket-optimizer-http.workflow.yaml` is checked with the examples of `v1`.
 - Runtime tests (request construction, encoding, redirects, credential scope, result rules) do
   not exist: there is no runtime test suite yet.
@@ -202,10 +211,19 @@ No migration is needed. The alpha versions do not get the field.
 ## Security considerations
 
 - **Server-side request forgery.** The target host is a literal in the manifest and cannot come
-  from an input, a step output or a model. Path and query arguments are percent-encoded, `.` and
-  `..` are rejected, and redirects are not followed. What remains: a manifest author can name an
-  internal host. Operators need an allow list of hosts for manifests; runtimes should refuse
-  link-local and metadata addresses. This AEP does not standardize that allow list.
+  from an input, a step output or a model. The grammar of `baseUrl` and `path` is narrow on
+  purpose: a lower-case DNS name, no IP address, no percent-encoding, no backslash, no empty or
+  dot segment. A URL library therefore cannot read another host or path than a reviewer does
+  (an independent review before the merge found that the first draft allowed this). Path and
+  query arguments are percent-encoded and redirects are not followed. What remains: a manifest
+  author can name an internal host, and a public name can resolve to an internal address. The
+  runtime must let its operator restrict hosts and must refuse loopback, link-local and private
+  addresses by default, checked on the connection. This AEP does not standardize the format of
+  that restriction.
+- **Reserved names.** An API cannot be named like the first segment of a well-known action
+  (`shell`, `git`, ...), so a rule on `shell.execute` or `git.push` never governs an HTTP request
+  by accident. MCP server names do not have this rule in `v1`; adding it there would be
+  incompatible.
 - **Credentials.** A credential is a secret reference with a scope that names the API. It is sent
   to the host of `baseUrl` only. Fixed headers cannot carry credentials under the reserved names;
   a credential in a custom fixed header is still possible and is a review finding, not something
@@ -250,7 +268,7 @@ system compliant with any regulation.
 
 ## Implementation status
 
-- Reference checker in this repository: schema, semantic rules and conformance cases (2055 cases
+- Reference checker in this repository: schema, semantic rules and conformance cases (2079 cases
   pass in `npm test`).
 - `@agenticworkflowprotocol/validator` and `@agenticworkflowprotocol/editor`: support follows this
   change, as the Code of Conduct requires.
@@ -262,8 +280,10 @@ system compliant with any regulation.
    lower them (`maxResponseBytes`)?
 2. Should an operation carry its own `argsSchema` and result schema, so that every step on it is
    checked the same way?
-3. Pagination, `multipart/form-data`, non-JSON bodies and response headers as outputs are not
-   covered.
+3. Pagination, `multipart/form-data`, non-JSON bodies, percent-encoded literal paths, IP address
+   hosts and response headers as outputs are not covered.
+7. Static checks of literal arguments (an empty path argument, a `null` path argument) and a
+   lint for a body that references an output without a schema.
 4. Authentication beyond a static secret (OAuth 2.0 client credentials, request signing, mTLS).
 5. A standard allow list of hosts on the runtime side, and whether `dataPolicy` should cover the
    region of an HTTP API.

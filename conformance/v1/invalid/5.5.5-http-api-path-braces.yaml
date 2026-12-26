@@ -1,6 +1,6 @@
 # Conformance case 5.5.5-http-api-path-braces
 # Spec section 5.5.5: A path parameter is {name}; other braces are not allowed.
-# Expected: invalid (http.path-invalid at /spec/httpApis/0/operations/0/path)
+# Expected: invalid (schema.pattern at /spec/httpApis/0/operations/0/path)
 apiVersion: awp.agenticworkflowprotocol.org/v1
 kind: Workflow
 metadata:
@@ -41,7 +41,7 @@ spec:
         - name: getTicket
           description: Read one ticket.
           method: GET
-          path: /issue/{id
+          path: /issue/{id}/{}
           query:
             - fields
         - name: writeTicket

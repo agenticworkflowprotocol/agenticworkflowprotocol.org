@@ -5720,8 +5720,8 @@ spec:
                         pattern: ^[a-zA-Z][a-zA-Z0-9_-]{0,62}$
                         type: string
                       baseUrl:
-                        description: HTTPS URL without user information, query and fragment.
-                        pattern: ^https://[^\s/?#@]+(/[^\s?#]*)?$
+                        description: "HTTPS URL: a lower-case host name (no IP address), an optional port and an optional path of literal segments. No user information, query, fragment, percent-encoding or parameter."
+                        pattern: ^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:[0-9]{1,5})?(/[A-Za-z0-9._~!$&'()*+,;=:@-]+)*/?$
                         maxLength: 2048
                         type: string
                       auth:
@@ -5798,8 +5798,8 @@ spec:
                                 - DELETE
                               type: string
                             path:
-                              description: Path below baseUrl. {name} is replaced by the argument of that name.
-                              pattern: ^/[^\s?#]*$
+                              description: "Path below baseUrl: segments of literal characters and {name} parameters. No query, fragment, percent-encoding, backslash or empty segment."
+                              pattern: ^(/|(/([A-Za-z0-9._~!$&'()*+,;=:@-]|\{[a-zA-Z_][a-zA-Z0-9_-]{0,62}\})+)+/?)$
                               maxLength: 1024
                               type: string
                             query:

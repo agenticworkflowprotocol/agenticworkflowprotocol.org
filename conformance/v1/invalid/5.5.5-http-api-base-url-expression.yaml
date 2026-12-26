@@ -30,7 +30,7 @@ spec:
         - jira
   httpApis:
     - name: jira
-      baseUrl: https://${{ inputs.ticket }}.example.com
+      baseUrl: https://${{inputs.ticket}}.example.com
       auth:
         secretRef: JIRA_TOKEN
         scheme: bearer

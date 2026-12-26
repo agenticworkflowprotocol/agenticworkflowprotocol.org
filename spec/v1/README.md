@@ -1034,12 +1034,12 @@ httpApis:
 
 | Field | Type | Req. | Description |
 | ----- | ---- | ---- | ----------- |
-| `name` | string | yes | Name of the API, referenced by `tool.server` of tool steps. MUST be unique among `spec.httpApis` and `spec.mcpServers`. |
-| `baseUrl` | string | yes | URL that every request of the API starts with. MUST use `https` and MUST NOT contain user information, a query, a fragment, a path segment `.` or `..` or a path parameter. Not expression-enabled. |
+| `name` | string | yes | Name of the API, referenced by `tool.server` of tool steps. MUST be unique among `spec.httpApis` and `spec.mcpServers`. MUST NOT be `shell`, `workflow`, `a2a`, `git`, `pullRequest`, `production`, `external` or `command`: an operation would get the identifier of a well-known action ([section 5.5.3](#553-action-identifiers)) or share a secret scope ([section 7.9](#79-secrets)). |
+| `baseUrl` | string | yes | URL that every request of the API starts with: `https://`, a host name, an optional port and an optional path. The host is a DNS name in lower case (letters, digits, `-` and `.`; a name outside ASCII in its `xn--` form); an IP address or a number is not a host name. The port is between 1 and 65535. The path consists of segments of the characters `A-Z a-z 0-9 . _ ~ ! $ & ' ( ) * + , ; = : @ -` and MAY end with `/`. `baseUrl` MUST NOT contain user information, a query, a fragment, a percent-encoding, a backslash, an empty segment, a segment `.` or `..`, a path parameter or an expression. |
 | `auth.secretRef` | string | cond. | REQUIRED when `auth` is present: the credential ([section 7.9](#79-secrets)). The `scope` of the secret MUST include the name of the API. |
 | `auth.scheme` | string | no | `bearer` (default): header `Authorization: Bearer <secret>`. `basic`: the secret value is `user:password`, sent as `Authorization: Basic <base64>`. `header`: the secret value is the value of the header named by `auth.header`. |
-| `auth.header` | string | cond. | REQUIRED for `scheme: header` and only allowed there: the header name, for example `X-Api-Key`. |
-| `headers` | list | no | Fixed request headers, each with `name` and `value`. Not expression-enabled. MUST NOT name `Authorization`, `Proxy-Authorization`, `Cookie`, `Host`, `Content-Length`, `Content-Type`, `Transfer-Encoding`, `Connection` or the header of `auth.header`, and MUST NOT carry a credential. |
+| `auth.header` | string | cond. | REQUIRED for `scheme: header` and only allowed there: the header name, for example `X-Api-Key`. `Authorization` and `Cookie` are allowed; a header that the runtime sets for the transport (the transport headers named under `headers`) is not. |
+| `headers` | list | no | Fixed request headers, each with `name` and `value`; names are unique without regard to case. Not expression-enabled. MUST NOT name a credential header (`Authorization`, `Proxy-Authorization`, `Cookie`, the header of `auth.header`), a transport header (`Host`, `Content-Length`, `Content-Type`, `Content-Encoding`, `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`, `Upgrade`, `Expect`) or a header that changes the method (`X-HTTP-Method-Override`, `X-HTTP-Method`, `X-Method-Override`), and MUST NOT carry a credential. |
 | `operations` | list | yes | At least one operation. |
 
 Fields of an operation:
@@ -1049,7 +1049,7 @@ Fields of an operation:
 | `name` | string | yes | Operation name, the `tool.name` of a tool step. Unique within the API; letters, digits, `_` and `-`. |
 | `description` | string | no | Free text. |
 | `method` | string | yes | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. |
-| `path` | string | yes | Path below `baseUrl`. It starts with `/`, contains no query and no fragment and no segment `.` or `..`. `{name}` is a **path parameter**: it is replaced by the argument `name`. Not expression-enabled. |
+| `path` | string | yes | Path below `baseUrl`: `/`, or segments that each start with `/` and consist of the path characters of `baseUrl` and **path parameters** `{name}`; it MAY end with `/`. A path parameter is replaced by the argument `name` (a letter or `_`, then letters, digits, `_` and `-`). `path` MUST NOT contain a query, a fragment, a percent-encoding, a backslash, an empty segment, a segment `.` or `..` or an expression. |
 | `query` | list of string | no | Names of the arguments that are sent as query parameters of the same name. |
 | `body` | string | no | Name of the argument whose value is the request body. Not allowed for `GET`. |
 
@@ -1057,7 +1057,11 @@ Fields of an operation:
    and the name in `body`. A name MUST NOT occur more than once among them. A tool step on the
    operation MUST NOT pass an argument that is not a parameter and MUST pass an argument for every
    path parameter; a manifest that violates this MUST be rejected. An argument of `query` or
-   `body` that the step does not pass is not sent.
+   `body` that the step does not pass, or whose rendered value is `null`, is not sent. A reference
+   without a value still fails the step ([section 5.6.7](#567-tool-steps), item 3): an optional
+   workflow input needs a default (for example `null`) to feed an optional parameter. An argument
+   named like a credential field ([section 7.9](#79-secrets)) is rejected like everywhere else, so
+   an API that expects a credential in a query parameter cannot be declared.
 2. **Tool step.** A tool step whose `tool.server` names an HTTP API and whose `tool.name` names
    one of its operations performs exactly one HTTP request. Everything in
    [section 5.6.7](#567-tool-steps) applies: no model, the action `<api>.<operation>` under the
@@ -1065,29 +1069,46 @@ Fields of an operation:
    validation against `argsSchema` before the request, and the `tool.*` events. A `tool.name` that
    is not an operation of the API MUST be rejected. Agents cannot use HTTP APIs: a tool source
    ([section 5.5.2](#552-tool-sources)) MUST NOT name one.
-3. **Request.** The runtime builds the request from the rendered arguments:
-   - **URL.** `baseUrl` without a trailing `/`, followed by `path`. Each path parameter is
-     replaced by its argument, percent-encoded so that every character outside the unreserved
-     set of [RFC 3986] (letters, digits, `-`, `.`, `_`, `~`) is encoded; a `/` in an argument can
-     therefore never add a path segment. The argument MUST be a string, a number or a boolean; a
-     string MUST NOT be empty, `.` or `..`. Anything else fails the step with reason
-     `handoffInvalid` before the request.
-   - **Query.** Each passed `query` argument is appended as `name=value`, percent-encoded in the
-     same way. An array is sent as one parameter per element; an object or `null` fails the step
-     with reason `handoffInvalid`.
-   - **Body.** The value of the `body` argument, serialized as JSON, with
-     `Content-Type: application/json`.
+3. **Request.** The runtime builds the request from the rendered arguments, together with the
+   validation against `argsSchema`: before it evaluates permissions and before it asks for an
+   approval. A request that cannot be built fails the step with reason `handoffInvalid`.
+   - **URL.** `baseUrl` without a trailing `/`, followed by `path`, joined as text. The runtime
+     MUST NOT resolve `path` as a URI reference against `baseUrl`, MUST send the path as built,
+     without normalization, and MUST replace parameters in `path` only, never in `baseUrl`.
+   - **Path parameters.** The argument MUST be a string, a number or a boolean. A number is
+     written as in [RFC 8785], a boolean as `true` or `false`. The text is encoded as UTF-8 and
+     every byte outside the unreserved set of [RFC 3986] (letters, digits, `-`, `.`, `_`, `~`) is
+     percent-encoded; a `/` in an argument can therefore never add a path segment. An argument
+     that is `null`, an object, an array, an empty string or not valid Unicode cannot be built,
+     and neither can a request in which a segment is `.` or `..` after the replacement.
+   - **Query.** The passed `query` arguments are appended in the order of `query` as
+     `name=value`, with name and value encoded like a path parameter. An array is sent as one
+     parameter per element, in order; an empty array sends nothing, an empty string sends
+     `name=`. An object, or an array element that is not a string, a number or a boolean, cannot
+     be built. An array therefore repeats a parameter: `argsSchema` is the control where one
+     value is expected.
+   - **Body.** The value of the `body` argument, serialized as JSON (a string value is sent as a
+     JSON string), with `Content-Type: application/json`. Without a `body` argument the request
+     has no body and no `Content-Type`.
    - **Headers.** The fixed `headers`, the credential of `auth` and the headers the runtime needs
      for the transport. No argument and no expression can set a header.
 4. **Fixed target.** The runtime MUST send the request to the scheme, host and port of `baseUrl`
    and to no other. It MUST NOT follow redirects: a response with a status code `3xx` fails the
-   step. It MUST verify the TLS certificate of the host. If a `permissions.network` object of the
-   workflow has `egress: deny`, the host of `baseUrl` MUST be listed in its `allowHosts`
-   ([section 7.5.1](#751-fields)); otherwise the manifest MUST be rejected.
-5. **Credential.** Only `auth` supplies a credential. The runtime MUST send it to the host of
-   `baseUrl` only, and the rules of [section 7.9](#79-secrets) apply: the secret value reaches no
-   model, no event, no log and no approval request, and the runtime redacts it if the response
-   contains it.
+   step. It MUST verify the TLS certificate of the host. A runtime of the `http` profile MUST let
+   its operator restrict the hosts that manifests may name, MUST apply that restriction and the
+   following one to the address it actually connects to, and MUST refuse loopback, link-local and
+   private addresses unless the operator allowed the host.
+   If a `permissions.network` object of the workflow has `egress: deny`, the host of `baseUrl`
+   MUST be listed in its `allowHosts` ([section 7.5.1](#751-fields)), compared as a whole name
+   without regard to case and without the port; otherwise the manifest MUST be rejected. The
+   entry opens the host for the command steps and built-in tools of the workflow as well.
+5. **Credential.** Only `auth` supplies a credential. The runtime MUST send it to the scheme,
+   host and port of `baseUrl` only. For `basic`, the secret value is encoded as UTF-8 before
+   base64. A secret value that is not allowed in a header value (for example with a line break)
+   fails the step with reason `toolError` before the request. The rules of
+   [section 7.9](#79-secrets) apply to the secret value and to the form in which it is sent (for
+   example its base64 form): neither reaches a model, an event, a log or an approval request,
+   and the runtime redacts both if the response contains them.
 6. **Result.** A response with a status code `2xx` is the result of the action. If its media type
    is `application/json` or ends with `+json` and the body is valid JSON, the parsed value is the
    structured content of the result; otherwise the body, decoded as text, is the text content
@@ -2830,7 +2851,7 @@ Rules:
 | `mcp` | `core` | Sections 5.5.1-5.5.4 for `type: mcp`: MCP server declaration and resolution, tool filtering, tool steps on MCP tools (section 5.6.7), action identifiers per tool call, `tool.*` events per MCP call. |
 | `a2a` | `core` | Section 5.4.4: remote agents, agent card verification, the action `a2a.<id>.send`, data policy checks for remote agents. |
 | `interaction` | `core` | Section 5.8: input steps, agent requests with `humanInput`, answer validation, answerer identity, `input.*` events, declining MCP elicitation that is not allowed. |
-| `http` | `core` | Section 5.5.5: HTTP APIs, tool steps on their operations, request construction, the fixed target without redirects, credentials from `auth`, the result rules, `tool.*` events per request. |
+| `http` | `core` | Section 5.5.5: HTTP APIs, tool steps on their operations, request construction, the fixed target without redirects, the operator's restriction of hosts, credentials from `auth`, the result rules, `tool.*` events per request. |
 
 ### 11.3 Conformance statement
 
@@ -2898,9 +2919,10 @@ AWP anticipates a common command-line vocabulary (`awp validate`, `awp lint`, `a
   workflow can make; arguments fill only declared parameters and are percent-encoded. Three risks
   remain. A value that a model produced can be an argument: validate it with `argsSchema` and a
   `pattern`, and take identifiers from tool steps or inputs, not from model output. A `baseUrl`
-  can name an internal host: operators SHOULD restrict the hosts that manifests may name, and
-  runtimes SHOULD refuse addresses of their own infrastructure (link-local and metadata
-  addresses). A response is untrusted input to a later model invocation, like every tool result.
+  can name an internal host: the runtime lets its operator restrict the hosts and refuses
+  loopback, link-local and private addresses by default, checked on the address of the
+  connection (a public name can resolve to an internal address). A response is untrusted input
+  to a later model invocation, like every tool result.
 - **Human input.** A question composed by a model can carry data to the answerer, and an answer
   is untrusted input to the next model invocation, like a tool result. Answers never grant
   approvals ([section 5.8](#58-human-input)); limit agent requests with `maxRequests`.
@@ -3100,7 +3122,7 @@ manifest that was valid before stays valid with the same meaning.
 
 | Date | Addition | Sections | Decision |
 | ---- | -------- | -------- | -------- |
-| 2026-12-26 | HTTP APIs: `spec.httpApis`, tool steps on their operations, the profile `http` ([AEP-0034](../../aep/0034-http-apis.md)). | 3.3, 5.5.3, 5.5.5, 5.6.7, 7.5.1, 7.9, 11.2, 12 | [D27](../../docs/decisions.md#d27-http-apis-are-the-first-addition-to-v1) |
+| 2026-12-26 | HTTP APIs: `spec.httpApis`, tool steps on their operations, the profile `http` ([AEP-0034](../../aep/0034-http-apis.md)). | 3.3, 5.5.3, 5.5.5, 5.6.7, 7.5.1, 7.9, 10.4, 11.2, 12 | [D27](../../docs/decisions.md#d27-http-apis-are-the-first-addition-to-v1) |
 
 ## 15. References
 

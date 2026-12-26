@@ -1,7 +1,7 @@
 # Conformance case 5.5.5-http-step-profile
 # Spec section 3.3: A tool step on an HTTP API belongs to the http profile, not to the mcp profile.
-# Expected: invalid (profile.unsupported at /spec/httpApis)
-# Profiles supported by the validator for this case: core, mcp
+# Expected: invalid (profile.unsupported at /spec/workflow/0)
+# Profiles supported by the validator for this case: core, governance, audit, security, mcp, a2a, interaction
 apiVersion: awp.agenticworkflowprotocol.org/v1
 kind: Workflow
 metadata:

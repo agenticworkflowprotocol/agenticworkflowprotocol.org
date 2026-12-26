@@ -114,19 +114,23 @@ function forEachString(value, parts, fn) {
 }
 
 /** 5.5.5 (v1): headers that the runtime sets itself or that carry credentials. */
-const HTTP_RESERVED_HEADERS = new Set(['authorization', 'proxy-authorization', 'cookie', 'host', 'content-length', 'content-type', 'transfer-encoding', 'connection']);
-const HTTP_FRAMING_HEADERS = new Set(['host', 'content-length', 'content-type', 'transfer-encoding', 'connection']);
+const HTTP_FRAMING_HEADERS = new Set(['host', 'content-length', 'content-type', 'content-encoding', 'transfer-encoding', 'connection', 'keep-alive', 'proxy-connection', 'te', 'trailer', 'upgrade', 'expect', 'x-http-method-override', 'x-http-method', 'x-method-override']);
+const HTTP_RESERVED_HEADERS = new Set([...HTTP_FRAMING_HEADERS, 'authorization', 'proxy-authorization', 'cookie']);
+/** Names that would give an HTTP operation the identifier of a well-known action or of another consumer (5.5.3, 7.9). */
+const HTTP_RESERVED_API_NAMES = new Set(['shell', 'workflow', 'a2a', 'git', 'pullRequest', 'production', 'external', 'command']);
 const HTTP_NOT_IDEMPOTENT = new Set(['POST', 'PATCH']);
 
-/** Path parameters of an operation path, or null when the braces are not well formed. */
+/** Path parameters of an operation path, and whether every segment is allowed. */
 function httpPathParameters(path) {
   const names = [];
-  for (const segment of path.split('/')) {
-    if (segment === '.' || segment === '..') return null;
+  let ok = true;
+  path.split('/').forEach((segment, i, all) => {
+    if (segment === '' && i > 0 && i < all.length - 1) ok = false;
     const rest = segment.replace(/\{([a-zA-Z_][a-zA-Z0-9_-]{0,62})\}/g, (_, name) => { names.push(name); return ''; });
-    if (/[{}]/.test(rest)) return null;
-  }
-  return names;
+    if (/[{}%\\]/.test(rest)) ok = false;
+    if (segment === '.' || segment === '..') ok = false;
+  });
+  return { names, ok };
 }
 
 /**
@@ -147,11 +151,17 @@ function checkHttpApis(spec, c) {
         c.err('http.header-reserved', '5.5.5', c.ptr(...base, 'auth', 'header'), `the header "${api.auth.header}" is set by the runtime and cannot carry the credential`);
       }
     }
-    const basePath = api.baseUrl.replace(/^https:\/\/[^/]+/, '');
-    if (httpPathParameters(basePath) === null || /[{}]/.test(basePath)) {
-      c.err('http.path-invalid', '5.5.5', c.ptr(...base, 'baseUrl'), 'the path of baseUrl has no segment "." or ".." and no braces');
+    if (HTTP_RESERVED_API_NAMES.has(api.name)) {
+      c.err('http.name-reserved', '5.5.5', c.ptr(...base, 'name'), `"${api.name}" is reserved: an operation of this API would have the identifier of a well-known action or share a secret scope`);
     }
-    const host = /^https:\/\/(\[[^\]]*\]|[^/:]+)/.exec(api.baseUrl)?.[1]?.toLowerCase();
+    const [, host, port, basePath = ''] = /^https:\/\/([^/:]+)(?::([0-9]+))?(\/.*)?$/.exec(api.baseUrl) ?? [];
+    const baseSegments = httpPathParameters(basePath);
+    if (!baseSegments.ok || baseSegments.names.length > 0) {
+      c.err('http.path-invalid', '5.5.5', c.ptr(...base, 'baseUrl'), 'the path of baseUrl has no segment "." or "..", no empty segment and no parameter');
+    }
+    if (port !== undefined && (Number(port) < 1 || Number(port) > 65535)) {
+      c.err('http.port-invalid', '5.5.5', c.ptr(...base, 'baseUrl'), `the port ${port} is not between 1 and 65535`);
+    }
     const network = spec.permissions?.network;
     if (host && network?.egress === 'deny' && !(network.allowHosts ?? []).some(h => String(h).toLowerCase() === host)) {
       c.err('http.host-not-allowed', '5.5.5', c.ptr(...base, 'baseUrl'), `permissions.network denies egress and allowHosts does not list "${host}"`);
@@ -169,22 +179,23 @@ function checkHttpApis(spec, c) {
     api.operations.forEach((op, j) => {
       const opBase = [...base, 'operations', j];
       if (operations.has(op.name)) c.err('name.duplicate', '5.5.5', c.ptr(...opBase, 'name'), `duplicate operation name "${op.name}"`);
-      const pathParameters = httpPathParameters(op.path);
-      if (pathParameters === null) {
-        c.err('http.path-invalid', '5.5.5', c.ptr(...opBase, 'path'), 'a path consists of segments without "." and ".."; a parameter is {name} with a valid argument name');
+      const parsed = httpPathParameters(op.path);
+      const pathParameters = parsed.names;
+      if (!parsed.ok) {
+        c.err('http.path-invalid', '5.5.5', c.ptr(...opBase, 'path'), 'a path has no empty segment and no segment that is or can become "." or ".."; a parameter is {name} with a valid argument name');
       }
       const parameters = new Set();
       const claim = (name, parts) => {
         if (parameters.has(name)) c.err('http.parameter-duplicate', '5.5.5', c.ptr(...parts), `the argument "${name}" is used more than once in path, query and body`);
         parameters.add(name);
       };
-      (pathParameters ?? []).forEach(name => claim(name, [...opBase, 'path']));
+      pathParameters.forEach(name => claim(name, [...opBase, 'path']));
       (op.query ?? []).forEach((name, k) => claim(name, [...opBase, 'query', k]));
       if (op.body !== undefined) {
         claim(op.body, [...opBase, 'body']);
         if (op.method === 'GET') c.err('http.body-not-allowed', '5.5.5', c.ptr(...opBase, 'body'), 'a GET operation has no request body');
       }
-      if (!operations.has(op.name)) operations.set(op.name, { method: op.method, parameters, required: new Set(pathParameters ?? []) });
+      if (!operations.has(op.name)) operations.set(op.name, { method: op.method, parameters, required: new Set(pathParameters) });
     });
     if (!apis.has(api.name)) apis.set(api.name, operations);
   });

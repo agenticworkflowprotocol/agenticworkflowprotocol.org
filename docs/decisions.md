@@ -496,7 +496,7 @@ a single implementation and were removed from this log by D17.
 - **Applied in**: this log, `aep/0034-http-apis.md`, `spec/v1/README.md` (3.3, 5.5.3, 5.5.5, 5.6.7,
   7.5.1, 7.9, 10.4, 11.2, 12, 14.6), `spec/v1/examples/ticket-optimizer-http.workflow.yaml`,
   `schema/awp.v1.json`, `schema/crd/workflows.yaml`, `schema/README.md`, `conformance/semantic.mjs`,
-  `conformance/v1/` (36 cases, suite version 0.2.0), `spec/README.md`, `GOVERNANCE.md`,
+  `conformance/v1/` (60 cases, suite version 0.2.0), `spec/README.md`, `GOVERNANCE.md`,
   `docs/aep-process.md`, `docs/cli.md`, `CHANGELOG.md`, `site/`.
 
 ## 2. Resulting scope of `v1alpha2`

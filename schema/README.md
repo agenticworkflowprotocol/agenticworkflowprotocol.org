@@ -178,7 +178,9 @@ not. The semantic rules for it (spec 5.5.5, `v1` only):
 | `name.duplicate` | error | Names of HTTP APIs are unique among HTTP APIs and MCP servers; operation names and header names are unique within an API. |
 | `secretRef.undeclared`, `secretRef.scope` | error | `httpApis[].auth.secretRef` names a declared secret whose scope includes the API name. |
 | `http.header-reserved` | error | A fixed header, or `auth.header`, uses a name that the runtime sets or that carries a credential. |
-| `http.path-invalid` | error | A path has a segment `.` or `..`, or braces that are not a `{name}` parameter. |
+| `http.path-invalid` | error | A path, or the path of `baseUrl`, has a segment `.` or `..`. |
+| `http.name-reserved` | error | The name of an HTTP API is `shell`, `workflow`, `a2a`, `git`, `pullRequest`, `production`, `external` or `command`. |
+| `http.port-invalid` | error | The port of `baseUrl` is not between 1 and 65535. |
 | `http.parameter-duplicate` | error | An argument name occurs more than once in the path, `query` and `body` of an operation. |
 | `http.body-not-allowed` | error | A `GET` operation declares `body`. |
 | `http.host-not-allowed` | error | `permissions.network.egress` is `deny` and `allowHosts` does not list the host of `baseUrl`. |

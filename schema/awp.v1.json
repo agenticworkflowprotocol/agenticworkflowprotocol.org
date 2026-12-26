@@ -4044,9 +4044,9 @@
           ]
         },
         "path": {
-          "description": "Path below baseUrl. {name} is replaced by the argument of that name.",
+          "description": "Path below baseUrl: segments of literal characters and {name} parameters. No query, fragment, percent-encoding, backslash or empty segment.",
           "type": "string",
-          "pattern": "^/[^\\s?#]*$",
+          "pattern": "^(/|(/([A-Za-z0-9._~!$&'()*+,;=:@-]|\\{[a-zA-Z_][a-zA-Z0-9_-]{0,62}\\})+)+/?)$",
           "maxLength": 1024
         },
         "query": {
@@ -4082,9 +4082,9 @@
           "$ref": "#/$defs/Name"
         },
         "baseUrl": {
-          "description": "HTTPS URL without user information, query and fragment.",
+          "description": "HTTPS URL: a lower-case host name (no IP address), an optional port and an optional path of literal segments. No user information, query, fragment, percent-encoding or parameter.",
           "type": "string",
-          "pattern": "^https://[^\\s/?#@]+(/[^\\s?#]*)?$",
+          "pattern": "^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z]([a-z0-9-]{0,61}[a-z0-9])?(:[0-9]{1,5})?(/[A-Za-z0-9._~!$&'()*+,;=:@-]+)*/?$",
           "maxLength": 2048
         },
         "auth": {
