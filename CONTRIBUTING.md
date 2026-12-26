@@ -36,6 +36,21 @@ Thanks for helping to shape the Agentic Workflow Protocol. By participating you 
 3. Breaking changes to a published version are only possible in a new API version
    (for example `v1alpha2`), see the versioning rules in [GOVERNANCE.md](GOVERNANCE.md).
 
+## Changes reach the validator and the editor
+
+A change is only done when the tools support it
+([Code of Conduct](CODE_OF_CONDUCT.md#responsibility-for-the-whole-project)). If your pull request
+changes the specification of an API version, a JSON Schema, the conformance suite, the reference
+checker or `migrate`, you also open a pull request in each of
+
+- [`awp-validator`](https://github.com/agenticworkflowprotocol/awp-validator): run `node scripts/sync-spec.mjs <path to this repository>`, add what the
+  change needs (version lists, exports, types, tests) and run `npm test`;
+- [`awp-editor`](https://github.com/agenticworkflowprotocol/awp-editor): show the new or changed fields, add examples and tests, and run `npm test`.
+
+Link both pull requests in yours. The three are merged together, the validator first. If a tool
+needs no change, write one sentence in your pull request that says why. The detailed steps for a
+new API version are in [AGENTS.md](AGENTS.md#new-api-versions).
+
 ## Developer Certificate of Origin (DCO)
 
 All commits must be signed off. The sign-off certifies that you wrote the change or otherwise have

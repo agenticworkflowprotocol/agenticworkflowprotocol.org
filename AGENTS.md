@@ -24,7 +24,10 @@ never changes them.
 - Nothing that worked for an older version may stop working in a tool: older versions stay in the
   version lists of the validator and the editor, with their tests.
 
-**2. Extend the validator and the editor in the same change.** Check out both repositories next to
+**2. Extend the validator and the editor in the same change.** This is a rule for every contributor
+([Code of Conduct](CODE_OF_CONDUCT.md#responsibility-for-the-whole-project)), not only for new API
+versions: a change to a schema, the conformance suite, the reference checker or `migrate` comes
+with pull requests to both tools. Check out both repositories next to
 this one, on a new branch from `origin/main`:
 
 ```sh
@@ -34,7 +37,8 @@ git clone https://github.com/agenticworkflowprotocol/awp-editor ../awp-editor
 
 - `awp-validator`: add the version to `API_VERSIONS` in `src/versions.js` (oldest first), copy the
   artefacts with `node scripts/sync-spec.mjs ../agenticworkflowprotocol.org` (never edit
-  `vendor/` by hand; review the diff), add the schema import in `src/browser.js`, the export
+  `vendor/` by hand; review the diff; a new module under `conformance/` must be listed in `SOURCES`
+  of that script), add the schema import in `src/browser.js`, the export
   `./schema/<version>.json` in `package.json`, the type in `types/index.d.ts` and tests that run its
   conformance suite. If it becomes the current draft, also set `API_VERSION`, the default `schema`
   (`src/index.js`, `src/browser.js`, `./schema.json`) and the starter manifest in `site/app.js`.

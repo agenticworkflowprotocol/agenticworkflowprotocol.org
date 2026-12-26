@@ -1,4 +1,4 @@
-# AWP JSON Schemas (v1alpha1 to v1alpha4)
+# AWP JSON Schemas (v1alpha1 to v1alpha5)
 
 There is one JSON Schema (draft 2020-12) per API version. Each expresses the **structural** rules of
 its specification. Rules that JSON Schema cannot express are listed below as **semantic validation
@@ -12,6 +12,7 @@ document.
 | [`awp.v1alpha2.json`](awp.v1alpha2.json) | `awp.agenticworkflowprotocol.org/v1alpha2` | [spec/v1alpha2](../spec/v1alpha2/README.md): v1alpha1 plus `forEach` (`$defs/ForEach`, new expression references `forEach.*`) |
 | [`awp.v1alpha3.json`](awp.v1alpha3.json) | `awp.agenticworkflowprotocol.org/v1alpha3` | [spec/v1alpha3](../spec/v1alpha3/README.md): v1alpha2 with the Kubernetes resource model alignment (errata only, see below) |
 | [`awp.v1alpha4.json`](awp.v1alpha4.json) | `awp.agenticworkflowprotocol.org/v1alpha4` | [spec/v1alpha4](../spec/v1alpha4/README.md): v1alpha3 plus step conditions (`Step.when`) and workflow steps (`type: workflow`, `$defs/WorkflowCall`); current draft, see below |
+| [`awp.v1alpha5.json`](awp.v1alpha5.json) | `awp.agenticworkflowprotocol.org/v1alpha5` | [spec/v1alpha5](../spec/v1alpha5/README.md): v1alpha4 plus tool steps, schemas, references by name and the kind `Model`, with the new policy syntax and durations; next draft, see below |
 
 **The schema is normative for document structure**: field names, types, required fields, closed
 objects, enumerations and patterns (decided 2026-10-10, [decision log D2](../docs/decisions.md#d2-json-schema-is-normative-for-structure)).
@@ -30,12 +31,13 @@ from the schema, not the other way round.
 | `schema/awp.<version>.json#/$defs/Workflow` | A manifest of kind `Workflow`. |
 | `schema/awp.<version>.json#/$defs/Agent` | A manifest of kind `Agent`. |
 | `schema/awp.<version>.json#/$defs/Policy` | A manifest of kind `Policy`. |
+| `schema/awp.v1alpha5.json#/$defs/ModelManifest` | A manifest of kind `Model` (`v1alpha5`; `$defs/Model` is the model object of an agent). |
 
 A document whose `apiVersion` matches no schema is rejected at `/apiVersion` (spec 3.2); the
 reference checker reports it against the latest schema.
 | `schema/awp.v1alpha3.json` (and the same `$defs`) | Manifests of `awp.agenticworkflowprotocol.org/v1alpha3` ([specification](../spec/v1alpha3/README.md), working draft). |
 | `schema/awp.v1alpha3.json#/$defs/WorkflowRun` | An execution object of kind `WorkflowRun` (spec v1alpha3 section 10.8). `ManifestStatus` and `WorkflowRunStatus` describe the `status` a runtime writes; validators ignore `status`. |
-| `schema/crd/*.yaml` | Kubernetes CustomResourceDefinitions (`workflows`, `agents`, `policies`, `workflowruns`) that serve `v1alpha3` (storage version) and `v1alpha4`, generated from `awp.v1alpha3.json` and `awp.v1alpha4.json` (see below). |
+| `schema/crd/*.yaml` | Kubernetes CustomResourceDefinitions (`workflows`, `agents`, `policies`, `workflowruns`, `models`) that serve `v1alpha3` (storage version), `v1alpha4` and `v1alpha5` (`models`: `v1alpha5` only), generated from the schemas of these versions (see below). |
 
 YAML manifests are parsed first (YAML 1.2 core schema; custom tags and non-string keys rejected,
 spec 3.1) and the resulting JSON value is validated. Every document of a multi-document file is
@@ -120,6 +122,39 @@ where `v1alpha1` skips `x-` fields.
 Both CRD versions are generated from their own schema; the versions differ only by additions, so
 `v1alpha3` stays the storage version.
 
+## v1alpha5
+
+`awp.v1alpha5.json` is `awp.v1alpha4.json` with the changes of decision D25 (spec v1alpha5
+section 14.4).
+
+- **Tool steps.** `type: tool` requires `tool` (`$defs/ToolCall`: optional `server`, `name`) and
+  allows `args` (any JSON object; its strings are expression-enabled) and `argsSchema`; it forbids
+  `agent`, `task`, `command`, `image`, `env`, `workingDir`, `approval`, `input`, `workflow` and
+  `forEach`. Every other step type forbids `tool`, `args` and `argsSchema`.
+- **Schemas.** `spec.schemas` (at most 32 named schemas), `outputs[].schema`, `outputs[].onInvalid`
+  and `argsSchema` use `$defs/SchemaSubset`, which is structurally only an object: a schema that
+  contains schemas is recursive, and a Kubernetes structural schema cannot express that. The
+  subset itself (keywords, `$ref`, limits, patterns) is checked by the semantic rules
+  `handoff.schema-*` (`conformance/handoff-schemas.mjs`).
+- **References.** `$defs/Reference` (`name` as a DNS-1123 label, optional exact `version`, optional
+  `digest`) is used by `agents[].ref`, `model.ref`, `policies.include[]` and
+  `WorkflowRun.spec.workflowRef`. `promptRef` has the same shape with opaque `name` and `version`.
+  `$defs/WorkflowCall` gains `digest`. `WorkflowRunStatus` gains `references` and `steps[].child`.
+- **Models.** New kind `Model` (`$defs/ModelManifest`, `$defs/ModelSpec`, `ModelLimits`,
+  `ModelPrice`, `ModelParameters`). The model object `$defs/Model` is inline (`provider` and `name`
+  required) or a reference (`ref`), with `profile` and `parameters`; what a model object with `ref`
+  must not contain is a semantic rule. `ModelPolicy.requirements.modelRef`.
+- **Policy syntax.** `$defs/Policies`: `git.push`, `git.forcePush`, `git.merge`,
+  `pullRequest.create`, `production.deploy`, each `deny` or `requireApproval`. `$defs/Condition` is
+  a non-empty list of `$defs/MatchExpression` (`key`, `operator`, `values`); known keys, the
+  operators a key allows and closed value sets are semantic rules (`policy.*`).
+- **Durations.** `$defs/Duration` allows only `ms`, `s`, `m` and `h`. `audit.retention.days`
+  (integer, at least 1) replaces `audit.retention.duration`.
+
+The CRDs serve `v1alpha5` next to `v1alpha3` and `v1alpha4`; `models` serves `v1alpha5` only. Because
+the policy syntax and the durations differ, an operator that stores `v1alpha5` objects next to older
+ones needs a conversion webhook that applies the mapping of `migrate`.
+
 ## Semantic validation rules
 
 These rules apply to documents that are structurally valid. They are implemented by the reference
@@ -146,9 +181,9 @@ identifiers for diagnostics ([docs/cli.md](../docs/cli.md#3-diagnostics)).
 | `secretRef.scope` | 7.9 | The `scope` of that secret contains the consumer (MCP server name or agent id). The default scope is empty. |
 | `secret.literal-field` | 7.9 | No field named `token`, `password`, `apiKey`, `secret` or `privateKey` with a literal value outside `x-` extensions, including inside free-form values. |
 | `input.pattern-invalid` | 5.3 | An input `pattern` is a valid ECMA-262 regular expression. |
-| `date.invalid` | 3.7 | Dates exist in the calendar. |
+| `date.invalid` | 3.7 | Dates exist in the calendar (in `v1alpha5` also `approval.expires` and `price.effective` of a `Model`). |
 | `digest.mismatch`, `digest.unsupported-algorithm` | 9.1 | With digest verification enabled, `metadata.integrity.digest` equals the digest over the RFC 8785 serialization of the manifest without `metadata.integrity`, `metadata.signature` and `metadata.provenance`. |
-| `profile.unsupported` | 3.3 | A field of a profile the validator does not support is rejected, naming field and profile (table in spec 3.3, plus `kind: Policy` for the governance profile). In `v1alpha3` this includes the `interaction` profile (input steps, `humanInput`). |
+| `profile.unsupported` | 3.3 | A field of a profile the validator does not support is rejected, naming field and profile (table in spec 3.3, plus `kind: Policy` for the governance profile). In `v1alpha3` this includes the `interaction` profile (input steps, `humanInput`), in `v1alpha5` tool steps with `tool.server` (`mcp` profile). |
 | `governance.classification-required` | 7.1 | Under the governance profile `Workflow` and `Agent` have `metadata.classification` (`owner.team` is structurally required). |
 | `input.required-unknown-field` | 5.8 (v1alpha3) | `answerSchema.required` names fields of `answerSchema.properties`. |
 | `input.enum-not-string` | 5.8 (v1alpha3) | `enum` is only used on answer fields of type `string`. |
@@ -166,6 +201,26 @@ identifiers for diagnostics ([docs/cli.md](../docs/cli.md#3-diagnostics)).
 | `when.not-a-dependency` | 3.12 (v1alpha4) | `steps.<id>` in a condition is a direct or transitive dependency of the step. |
 | `when.undeclared-output` | 3.12 (v1alpha4) | `<name>` in `steps.<id>.outputs.<name>` is a declared output of `<id>`. |
 | `step.workflow-output` | 5.6.6 (v1alpha4) | A workflow step declares no outputs other than `executionId` and `status`. |
+| `security.reference-pin` | 3.13, 5.6.6 (v1alpha5) | Under the security profile `agents[].ref` and `promptRef` carry `version` or `digest`, and a workflow step carries an exact `version` or a `digest` (a range is not a pin). |
+| `model.ref-with-inline-fields` | 5.4.3 (v1alpha5) | A model object with `ref` contains none of `provider`, `name`, `version`, `region`, `approval`, `riskClassification`, `evaluation`, `allowedUseCases`. |
+| `model.profile-without-ref` | 5.4.3 (v1alpha5) | `profile` is only used together with `ref`. |
+| `model.ref-required` | 7.4 (v1alpha5) | With `modelPolicy.requirements.modelRef: true` every model object of the workflow has `ref`. |
+| `model.limits-exceeded` | 6.1 (v1alpha5) | `defaults` and every profile of a `Model` keep `maxOutputTokens` within `limits.maxOutputTokens`. |
+| `policy.unknown-key` | 8.3 (v1alpha5) | The `key` of a match expression is an attribute of section 8.3 or an extension attribute (`x-...`). |
+| `policy.operator-not-ordered` | 8.3 (v1alpha5) | `gt`, `gte`, `lt`, `lte` are used only with `data.classification` and `risk.level`. |
+| `policy.operator-values` | 8.3 (v1alpha5) | An ordering operator has exactly one value. |
+| `policy.value-invalid` | 8.3 (v1alpha5) | Values of `risk.level`, `data.classification` and `actor.type` are values of that attribute; values of `action` are action keys. |
+| `policy.require-approval-without-approvers` | 8.1 (v1alpha5) | A shorthand with `requireApproval` needs `spec.approval.approvers`. |
+| `handoff.schema-keyword` | 5.9 (v1alpha5) | A schema uses only the keywords of the AWP schema subset. |
+| `handoff.schema-invalid` | 5.9 (v1alpha5) | The value of a schema keyword has the form JSON Schema gives it; subschemas are objects (only `additionalProperties` may be a boolean). |
+| `handoff.schema-ref` | 5.9 (v1alpha5) | `$ref` has the form `#/spec/schemas/<name>` and names an entry of `spec.schemas`. |
+| `handoff.schema-recursion` | 5.9 (v1alpha5) | A named schema does not reference itself, directly or indirectly. |
+| `handoff.schema-limits` | 5.9 (v1alpha5) | A schema stays within 32 KiB, depth 12, 512 nodes, 128 properties per object and 128 enum values. |
+| `handoff.schema-pattern` | 5.9 (v1alpha5) | `pattern` comes with `maxLength` of at most 4096, is a valid regular expression and uses no backreference, lookaround or quantified group that contains a quantifier at any depth. |
+| `expr.invalid-reference` | 3.9, 5.6.7 (v1alpha5) | A `${{ }}` inside the `args` of a tool step is one of the references of section 3.9 (the structural schema checks this for typed fields; `args` is a free JSON object). |
+| `expr.field-access-without-schema` | 3.9 (v1alpha5) | Field access `steps.<id>.outputs.<name>.<key>` is used only on an output with a `schema`. |
+| `expr.field-not-in-schema` | 3.9 (v1alpha5) | The field path is not excluded by the schema (an object with `additionalProperties: false` that does not list the key). |
+| `expr.field-access-invalid` | 3.9 (v1alpha5) | Every key of a field path matches `[a-zA-Z0-9_-]{1,63}`. |
 
 ### Warnings
 

@@ -7,10 +7,10 @@
 | **Authors** | @agenticworkflowprotocol |
 | **Shepherd** | to be assigned (not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
-| **Status** | Draft |
+| **Status** | Accepted (lead decision D25) |
 | **Reviewer roles needed** | runtime implementer (Kubernetes operator), runtime implementer (non-Kubernetes), security reviewer, language or schema reviewer |
 | **Reviewers** | none yet |
-| **Target API version** | `v1alpha4` |
+| **Target API version** | `v1alpha5` (in the draft, spec sections 5.4.3, 6.1 and 7.4) |
 | **Profiles affected** | `core`, `governance`, `audit` |
 | **Created** | 2026-11-27 |
 | **Discussion** | issue to be opened |
@@ -401,6 +401,10 @@ No implementation of this AEP exists.
    express reasoning as a budget?
 
 ## Decision
+
+**Accepted by lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5) on 2026-12-26**, in the form written into the `v1alpha5` draft, without the external review of aep-process 5.1 (recorded exception). Reviews are still invited; findings are handled as errata of the draft or as new AEPs. This AEP supersedes AEP-0008 and D25 revisits D10. Choices of the draft: the section is 6.1; `Model` is namespaced (open question 1); the entry point of the kind in the JSON Schema is `$defs/ModelManifest`, `$defs/Model` stays the model object; `parameters` is a closed object and extension parameters live in `parameters.extensions` (so `model.unknown-parameter` and `price.negative` are diagnostics of the structural schema); `requirements.modelRef` is also checked statically (`model.ref-required`). Open questions 2 to 4 stay open.
+
+Earlier text of this section:
 
 Not decided. This AEP proposes to supersede AEP-0008 and to replace the direction recorded in
 owner decision [D10](../docs/decisions.md#d10-model-catalog-prices-in-an-own-kind-referenced-by-digest)

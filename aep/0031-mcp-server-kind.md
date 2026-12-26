@@ -10,7 +10,7 @@
 | **Status** | Draft |
 | **Reviewer roles needed** | runtime implementer (Kubernetes operator), runtime implementer (non-Kubernetes), MCP practitioner, security reviewer |
 | **Reviewers** | none yet |
-| **Target API version** | `v1alpha4` |
+| **Target API version** | open (after AEP-0007, D25) |
 | **Profiles affected** | `mcp`, `audit` (reproducibility record) |
 | **Created** | 2026-11-27 |
 | **Discussion** | issue to be opened |
@@ -277,6 +277,10 @@ implementation of this AEP exists.
 3. Should built-in tool sources (`shell`) get an object of their own in the same shape?
 
 ## Decision
+
+Lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5) (2026-12-26) confirms the direction of this AEP (one object per MCP server, referenced by name) and keeps it a Draft: it builds on the catalog fields of AEP-0007, which no draft contains, and is applied together with AEP-0007 or after it. The target version is open.
+
+Earlier text of this section:
 
 Not decided.
 

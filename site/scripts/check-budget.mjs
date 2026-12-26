@@ -7,7 +7,7 @@ const dist = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 if (!existsSync(dist)) { console.error('dist/ missing: run npm run build'); process.exit(2); }
 const KB = 1024;
 const budget = {
-  totalMB: 8, // everything, including the search index and the schema
+  totalMB: 12, // everything, including the search index and the schemas; each API version adds its specification page and schema (about 0.7 MB)
   maxHtmlKB: 600, // largest single page (the rendered specification is the largest)
   homeHtmlKB: 400,
   cssKB: 160, // all CSS

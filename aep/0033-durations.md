@@ -7,10 +7,10 @@
 | **Authors** | @agenticworkflowprotocol |
 | **Shepherd** | to be assigned (not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
-| **Status** | Draft |
+| **Status** | Accepted (lead decision D25) |
 | **Reviewer roles needed** | runtime implementer (Kubernetes operator), runtime implementer (non-Kubernetes), language or schema reviewer |
 | **Reviewers** | none yet |
-| **Target API version** | the next API version after `v1alpha4` (incompatible change) |
+| **Target API version** | `v1alpha5` (in the draft, spec sections 3.6 and 10.2) |
 | **Profiles affected** | `core`, `audit` |
 | **Created** | 2026-11-27 |
 | **Discussion** | issue to be opened |
@@ -165,6 +165,10 @@ None. Runtimes in progress parse the `v1alpha4` syntax with their own parsers.
 2. Should the CRDs check durations with CEL now (AEP-0021 B8), or only after this AEP?
 
 ## Decision
+
+**Accepted by lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5) on 2026-12-26**, in the form written into the `v1alpha5` draft, without the external review of aep-process 5.1 (recorded exception). Reviews are still invited; findings are handled as errata of the draft or as new AEPs. Open question 1: omitting `retention.days` is enough. Open question 2 stays open. `contentRetentionDays` and `retentionDays` follow when AEP-0009 and AEP-0025 are applied.
+
+Earlier text of this section:
 
 Not decided.
 

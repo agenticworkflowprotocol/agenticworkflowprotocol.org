@@ -11,6 +11,7 @@ const GH = 'https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.o
 
 const BANNER = 'Draft - v1alpha1, errata only. The current draft is v1alpha4.';
 const V1ALPHA3_BANNER = 'Draft - v1alpha3, errata only. The current draft is v1alpha4.';
+const V1ALPHA5_BANNER = 'Next draft - v1alpha5: v1alpha4 plus tool steps, schemas, references by name and the kind Model, with a new policy syntax and durations (decision D25). The current draft is v1alpha4.';
 const V1ALPHA4_BANNER = 'Draft - v1alpha4, the current draft (decision D24). Fields and semantics may change before v1beta1.';
 
 // repo path -> { out: content path (below src/content/docs), title, description, banner }
@@ -27,6 +28,10 @@ const pages = [
     title: 'Specification v1alpha3', description: 'Normative text of the Agentic Workflow Protocol, API version v1alpha3 (draft, errata only): v1alpha2 aligned with the Kubernetes resource model.', banner: V1ALPHA3_BANNER },
   { src: 'spec/v1alpha3/glossary.md', out: 'specification/v1alpha3/glossary.md', url: '/specification/v1alpha3/glossary/',
     title: 'Glossary (v1alpha3)', description: 'Terms used in the AWP v1alpha3 specification.', banner: V1ALPHA3_BANNER },
+  { src: 'spec/v1alpha5/README.md', out: 'specification/v1alpha5/index.md', url: '/specification/v1alpha5/',
+    title: 'Specification v1alpha5', description: 'Normative text of the Agentic Workflow Protocol, API version v1alpha5 (next draft): tool steps without a model, schemas for handoffs, references by name, the kind Model.', banner: V1ALPHA5_BANNER },
+  { src: 'spec/v1alpha5/glossary.md', out: 'specification/v1alpha5/glossary.md', url: '/specification/v1alpha5/glossary/',
+    title: 'Glossary (v1alpha5)', description: 'Terms used in the AWP v1alpha5 specification.', banner: V1ALPHA5_BANNER },
   { src: 'spec/v1alpha4/README.md', out: 'specification/v1alpha4/index.md', url: '/specification/v1alpha4/',
     title: 'Specification v1alpha4', description: 'Normative text of the Agentic Workflow Protocol, API version v1alpha4 (current draft): v1alpha3 plus conditional steps and workflow steps.', banner: V1ALPHA4_BANNER },
   { src: 'spec/v1alpha4/glossary.md', out: 'specification/v1alpha4/glossary.md', url: '/specification/v1alpha4/glossary/',
@@ -93,6 +98,6 @@ for (const f of readdirSync(exDir).filter((f) => f.endsWith('.yaml'))) copyFileS
 
 // Machine-readable schema, served at its $id (https://agenticworkflowprotocol.org/schema/...).
 mkdirSync(join(siteRoot, 'public/schema'), { recursive: true });
-for (const v of ['v1alpha1', 'v1alpha2', 'v1alpha3', 'v1alpha4']) copyFileSync(join(repoRoot, `schema/awp.${v}.json`), join(siteRoot, `public/schema/awp.${v}.json`));
+for (const v of ['v1alpha1', 'v1alpha2', 'v1alpha3', 'v1alpha4', 'v1alpha5']) copyFileSync(join(repoRoot, `schema/awp.${v}.json`), join(siteRoot, `public/schema/awp.${v}.json`));
 if (!existsSync(join(repoRoot, 'CNAME'))) throw new Error('CNAME missing in repository root');
 console.log(`sync-content: ${pages.length} pages, ${readdirSync(genDir).length} example files`);
