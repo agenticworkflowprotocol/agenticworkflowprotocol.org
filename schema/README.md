@@ -166,6 +166,28 @@ below applies to both. From now on this schema changes only backwards-compatibly
 fields and new enumeration values, which a validator with an older copy of the schema rejects
 (closed objects, spec 3.3). The schemas of the alpha versions are not changed any more.
 
+**Additions to `v1`** (spec v1 section 14.6). `awp.v1.json` has the definitions `HttpApi` and
+`HttpOperation` and the property `spec.httpApis` of a `Workflow`
+([AEP-0034](../aep/0034-http-apis.md), decision
+[D27](../docs/decisions.md#d27-http-apis-are-the-first-addition-to-v1)); `awp.v1alpha5.json` does
+not. The semantic rules for it (spec 5.5.5, `v1` only):
+
+| Code | Severity | Rule |
+| ---- | -------- | ---- |
+| `profile.unsupported` | error | `spec.httpApis` and tool steps on an HTTP API need the profile `http`. |
+| `name.duplicate` | error | Names of HTTP APIs are unique among HTTP APIs and MCP servers; operation names and header names are unique within an API. |
+| `secretRef.undeclared`, `secretRef.scope` | error | `httpApis[].auth.secretRef` names a declared secret whose scope includes the API name. |
+| `http.header-reserved` | error | A fixed header, or `auth.header`, uses a name that the runtime sets or that carries a credential. |
+| `http.path-invalid` | error | A path has a segment `.` or `..`, or braces that are not a `{name}` parameter. |
+| `http.parameter-duplicate` | error | An argument name occurs more than once in the path, `query` and `body` of an operation. |
+| `http.body-not-allowed` | error | A `GET` operation declares `body`. |
+| `http.host-not-allowed` | error | `permissions.network.egress` is `deny` and `allowHosts` does not list the host of `baseUrl`. |
+| `http.operation-unknown` | error | A tool step names an operation that the HTTP API does not declare. |
+| `http.argument-unknown` | error | A tool step passes an argument that is not a parameter of the operation. |
+| `http.argument-missing` | error | A tool step passes no argument for a path parameter. |
+| `http.not-a-tool-source` | error | A tool source of an agent names an HTTP API. |
+| `http.retry-not-idempotent` | warning | `retries` on a tool step whose operation is `POST` or `PATCH`. |
+
 The CRDs serve `v1` as the storage version next to `v1alpha3`, `v1alpha4` and `v1alpha5`.
 `v1alpha5` and `v1` objects have the same form, so a conversion between them only rewrites
 `apiVersion`. What the previous section says about `v1alpha3` and `v1alpha4` objects holds for

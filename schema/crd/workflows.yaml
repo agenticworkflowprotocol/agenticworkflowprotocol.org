@@ -5704,6 +5704,127 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                httpApis:
+                  description: HTTP APIs that tool steps may call (spec 5.5.5).
+                  type: array
+                  items:
+                    description: "HTTP API (spec 5.5.5): a base URL and the operations that tool steps may call."
+                    required:
+                      - name
+                      - baseUrl
+                      - operations
+                    type: object
+                    properties:
+                      name:
+                        description: Name (spec 3.4).
+                        pattern: ^[a-zA-Z][a-zA-Z0-9_-]{0,62}$
+                        type: string
+                      baseUrl:
+                        description: HTTPS URL without user information, query and fragment.
+                        pattern: ^https://[^\s/?#@]+(/[^\s?#]*)?$
+                        maxLength: 2048
+                        type: string
+                      auth:
+                        required:
+                          - secretRef
+                        type: object
+                        properties:
+                          secretRef:
+                            description: Name (spec 3.4).
+                            pattern: ^[a-zA-Z][a-zA-Z0-9_-]{0,62}$
+                            type: string
+                          scheme:
+                            enum:
+                              - bearer
+                              - basic
+                              - header
+                            type: string
+                          header:
+                            pattern: ^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$
+                            type: string
+                          extensions:
+                            description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
+                            type: object
+                            additionalProperties:
+                              x-kubernetes-preserve-unknown-fields: true
+                        x-kubernetes-preserve-unknown-fields: true
+                      headers:
+                        description: Fixed request headers. No credentials.
+                        maxItems: 32
+                        type: array
+                        items:
+                          required:
+                            - name
+                            - value
+                          type: object
+                          properties:
+                            name:
+                              pattern: ^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$
+                              type: string
+                            value:
+                              pattern: ^[\t\x20-\x7e]*$
+                              maxLength: 1024
+                              type: string
+                            extensions:
+                              description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
+                              type: object
+                              additionalProperties:
+                                x-kubernetes-preserve-unknown-fields: true
+                          x-kubernetes-preserve-unknown-fields: true
+                      operations:
+                        minItems: 1
+                        type: array
+                        items:
+                          description: "Operation of an HTTP API (spec 5.5.5): one HTTP request with a fixed method and path. A tool step calls it by name."
+                          required:
+                            - name
+                            - method
+                            - path
+                          type: object
+                          properties:
+                            name:
+                              description: Operation name, the tool name of a tool step.
+                              pattern: ^[a-zA-Z0-9_-]{1,63}$
+                              type: string
+                            description:
+                              minLength: 1
+                              type: string
+                            method:
+                              enum:
+                                - GET
+                                - POST
+                                - PUT
+                                - PATCH
+                                - DELETE
+                              type: string
+                            path:
+                              description: Path below baseUrl. {name} is replaced by the argument of that name.
+                              pattern: ^/[^\s?#]*$
+                              maxLength: 1024
+                              type: string
+                            query:
+                              description: Arguments sent as query parameters.
+                              uniqueItems: true
+                              type: array
+                              items:
+                                pattern: ^[a-zA-Z_][a-zA-Z0-9_-]{0,62}$
+                                type: string
+                            body:
+                              description: Argument whose value is the JSON request body.
+                              pattern: ^[a-zA-Z_][a-zA-Z0-9_-]{0,62}$
+                              type: string
+                            extensions:
+                              description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
+                              type: object
+                              additionalProperties:
+                                x-kubernetes-preserve-unknown-fields: true
+                          x-kubernetes-preserve-unknown-fields: true
+                      extensions:
+                        description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
+                        type: object
+                        additionalProperties:
+                          x-kubernetes-preserve-unknown-fields: true
+                    x-kubernetes-preserve-unknown-fields: true
                 actionGroups:
                   description: Action groups (spec 5.5.4). Nesting is a semantic rule.
                   type: object
@@ -6060,13 +6181,13 @@ spec:
                             type: integer
                         x-kubernetes-preserve-unknown-fields: true
                       tool:
-                        description: "The one tool a tool step calls (spec 5.6.7): a tool of a declared MCP server, or a built-in tool of the runtime when server is absent."
+                        description: "The one tool a tool step calls (spec 5.6.7): a tool of a declared MCP server, an operation of a declared HTTP API (spec 5.5.5), or a built-in tool of the runtime when server is absent."
                         required:
                           - name
                         type: object
                         properties:
                           server:
-                            description: Name of an MCP server of spec.mcpServers.
+                            description: Name of an MCP server of spec.mcpServers or of an HTTP API of spec.httpApis.
                             pattern: ^[a-zA-Z][a-zA-Z0-9_-]{0,62}$
                             type: string
                           name:

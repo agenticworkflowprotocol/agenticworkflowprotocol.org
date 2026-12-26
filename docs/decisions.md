@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Record of the project owner's decisions. D1 and D2 change how this repository works. All other decisions set the direction of AEPs that are still in `Draft` or `Review`; they do not accept any AEP and do not change `v1alpha1`, except D19, which accepts AEP-0022 and starts the `v1alpha2` draft, D20, which adds the `v1alpha3` draft and fixes the `v1alpha1` approval step schema, D22, which accepts AEPs 0015 to 0020 and makes `v1alpha3` the current draft, D23, which accepts AEPs 0001 and 0028 and adds the `v1alpha4` draft, D24, which makes `v1alpha4` the current draft, D25, which accepts AEPs 0003 (in part), 0012, 0029, 0030, 0032 and 0033 and adds the `v1alpha5` draft, and D26, which publishes `v1` as the stable API version with the content of `v1alpha5`. D21 refines D17. |
-| **Decided** | 2026-10-10 (D1-D12, D16), 2026-11-18 (D17, D18), 2026-11-19 (D19, D20), 2026-11-22 (D21), 2026-11-25 (D22), 2026-11-27 (D23, D24) and 2026-12-26 (D25, D26) by the project lead |
+| **Decided** | 2026-10-10 (D1-D12, D16), 2026-11-18 (D17, D18), 2026-11-19 (D19, D20), 2026-11-22 (D21), 2026-11-25 (D22), 2026-11-27 (D23, D24) and 2026-12-26 (D25, D26, D27) by the project lead |
 | **Related** | [AEP process](aep-process.md), [extension prefix list](registry/extension-prefixes.md), [GOVERNANCE.md](../GOVERNANCE.md) |
 
 > Context. The decisions up to D25 were taken while AWP was alpha; since
@@ -463,6 +463,41 @@ a single implementation and were removed from this log by D17.
   `spec/v1alpha5/`, `docs/aep-process.md` (6.1, 6.2), `GOVERNANCE.md`, `SECURITY.md` (supported
   versions), `docs/cli.md`, `docs/site-plan.md`, `aep/0003`, `aep/0012`, `aep/0029`, `aep/0030`,
   `aep/0032`, `aep/0033`, `README.md`, `AGENTS.md`, `CHANGELOG.md`, `site/`.
+
+### D27. HTTP APIs are the first addition to `v1`
+
+- **Question**: a tool step of `v1` calls a tool of an MCP server or a built-in tool of the
+  runtime. A system that only offers an HTTP API (for example REST endpoints) needs an MCP server
+  in front of it, a runtime-specific built-in tool or a command step with a credential in its
+  environment. Should a manifest be able to declare the HTTP requests itself?
+- **Decision**: on 2026-12-26 the project lead decided to add `spec.httpApis` to `v1`
+  ([AEP-0034](../aep/0034-http-apis.md), spec section 5.5.5): a workflow declares an HTTP API with
+  a base URL, a credential reference and operations with a fixed method and path; a tool step calls
+  an operation by name. The new conformance profile is `http`. The AEP is accepted by this
+  decision without the external review of D16 and without a Final Comment Period, and the 5-day
+  public discussion period of GOVERNANCE.md did not take place: the AEP was written and applied on
+  the same day. This is one more exception of the kind recorded in D19, D22, D23 and D25, and the
+  first one that changes a stable version.
+- **Consequence**:
+  - The addition is compatible (aep-process 6.1 rules 1 and 2, spec 14): the field is optional and
+    its absence keeps the previous meaning. A runtime or validator that does not know it rejects a
+    manifest that uses it.
+  - Because `v1` is stable, the design of the addition is fixed from now on. A design error can
+    only be corrected compatibly or in `v2alpha1`. The review that is owed can therefore only lead
+    to errata, clarifications and further additions.
+  - `v1` now has a list of additions (spec section 14.6). A runtime that reports an unknown field
+    can name the addition and the repository release that defines it.
+  - Agents cannot use HTTP APIs (they are not tool sources). An OpenAPI reference, a kind
+    `HttpApi`, authentication beyond a static secret and limits in the manifest are open questions
+    of the AEP.
+  - No runtime executes HTTP APIs. The request rules (encoding, no redirects, credential scope,
+    result) are untested against an implementation, and there is no runtime test suite.
+  - The alpha versions do not get the field.
+- **Applied in**: this log, `aep/0034-http-apis.md`, `spec/v1/README.md` (3.3, 5.5.3, 5.5.5, 5.6.7,
+  7.5.1, 7.9, 10.4, 11.2, 12, 14.6), `spec/v1/examples/ticket-optimizer-http.workflow.yaml`,
+  `schema/awp.v1.json`, `schema/crd/workflows.yaml`, `schema/README.md`, `conformance/semantic.mjs`,
+  `conformance/v1/` (36 cases, suite version 0.2.0), `spec/README.md`, `GOVERNANCE.md`,
+  `docs/aep-process.md`, `docs/cli.md`, `CHANGELOG.md`, `site/`.
 
 ## 2. Resulting scope of `v1alpha2`
 

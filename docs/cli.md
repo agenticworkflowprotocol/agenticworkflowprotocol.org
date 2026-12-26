@@ -49,7 +49,7 @@ awp <command> [options] <manifest>...
   | Option | Meaning |
   | ------ | ------- |
   | `--output <format>` | `text` (default) or `json`. `run` and `audit` also accept `jsonl` (one JSON object per line). |
-  | `--profiles <list>` | Comma-separated conformance profiles the command treats as supported (`core`, `governance`, `audit`, `security`, `mcp`, `a2a`, `interaction`). Default: the profiles the implementation supports. Fields of other profiles are rejected ([spec 3.3](../spec/v1/README.md#33-unknown-fields-and-extensions)). |
+  | `--profiles <list>` | Comma-separated conformance profiles the command treats as supported (`core`, `governance`, `audit`, `security`, `mcp`, `a2a`, `interaction`, `http`). Default: the profiles the implementation supports. Fields of other profiles are rejected ([spec 3.3](../spec/v1/README.md#33-unknown-fields-and-extensions)). |
   | `--environment <name>` | Environment of the execution for `simulate`, `plan` and `run`. |
   | `--strict` | Treat warnings as errors (affects the exit code only). |
   | `--no-color`, `--no-unicode` | Disable ANSI colors; use ASCII marks (`[ok]`, `[x]`, `-` instead of the check mark, cross and bullet). Also implied when the output is not a terminal or the `NO_COLOR` environment variable is set. |
@@ -208,6 +208,7 @@ specification:
 | `lint.permissions-absent` | warning | 7.5.3 | No `permissions` object: every action of exposed tools is allowed by permissions. |
 | `lint.unmapped-tool` | warning | 5.5.4 | A tool name suggests a well-known effect (for example `push`, `merge`, `deploy`, `send`, `delete`) but no action group maps it to a well-known action. |
 | `mcp.server-unresolved` | warning | 5.5.1 | A tool source names an MCP server that is not declared in `spec.mcpServers`. |
+| `http.retry-not-idempotent` | warning | 5.5.5 | A tool step with `retries` calls a `POST` or `PATCH` operation of an HTTP API. |
 | `expr.undeclared-input` | warning | 3.9 | An expression references an undeclared input. |
 | `lint.command-expression` | warning | 5.6.2 | `command` contains `${{ }}`; use `env`. |
 | `lint.environment-not-listed` | warning | 7.10 | `spec.environment.name` is not listed in `spec.environments`. |

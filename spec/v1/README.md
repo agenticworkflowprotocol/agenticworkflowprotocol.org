@@ -4,7 +4,7 @@
 | --- | --- |
 | **API version** | `awp.agenticworkflowprotocol.org/v1` |
 | **Status** | **Stable.** Changes are backwards-compatible ([section 14](#14-versioning)). |
-| **Date** | 2026-12-26 |
+| **Date** | 2026-12-26; last addition 2026-12-26 ([section 14.6](#146-additions-to-v1)) |
 | **License** | Text: [CC BY 4.0](../../LICENSE-SPEC). Examples, schemas and code: [Apache-2.0](../../LICENSE) |
 | **Glossary** | [glossary.md](glossary.md) |
 | **Examples** | [examples/](examples/) |
@@ -20,7 +20,8 @@
 > statements; decision D26 records this exception to the promotion criteria and what follows from
 > it. "Stable" is a promise about the format, not a statement about its adoption: no implementation
 > is conformant to this version at the time of writing. Changes from the alpha versions are listed
-> in sections [14.1](#141-changes-from-v1alpha1) to [14.5](#145-changes-from-v1alpha5).
+> in sections [14.1](#141-changes-from-v1alpha1) to [14.5](#145-changes-from-v1alpha5); additions
+to `v1` after its publication are listed in [section 14.6](#146-additions-to-v1).
 
 > **Compliance.** AWP provides machine-readable governance primitives that can help
 > organizations implement and enforce their own compliance requirements. Using AWP does not make
@@ -224,9 +225,10 @@ a manifest read back from an object store stays valid. `status` is not covered b
    | `governance` | `spec.dataPolicy`, `spec.modelPolicy`, `spec.approval`, `spec.policies`, `spec.environments`, steps with `type: approval`, `spec.risk` with `level` `high` or `critical` |
    | `audit` | `spec.audit` |
    | `security` | `spec.signature` |
-   | `mcp` | `spec.mcpServers`, tool sources with `type: mcp`, tool steps with `tool.server` |
+   | `mcp` | `spec.mcpServers`, tool sources with `type: mcp`, tool steps whose `tool.server` names an MCP server |
    | `a2a` | agents with `protocol: a2a` |
    | `interaction` | steps with `type: input`, agents with `humanInput`, `spec.humanInput` of an `Agent` |
+   | `http` | `spec.httpApis`, tool steps whose `tool.server` names an HTTP API |
 
    All other fields, including `spec.owner`, `spec.classification`, `spec.risk` with
    `level` `low` or `medium`, `spec.permissions`, `spec.secrets` and `spec.integrity`, belong
@@ -954,6 +956,8 @@ command step, a message to a remote agent. Every action has an **action identifi
 
 - an MCP tool call has the identifier `<server>.<tool>`, for example `github.search_code`,
   whether an agent makes it or a tool step ([section 5.6.7](#567-tool-steps));
+- a call of an operation of an HTTP API ([section 5.5.5](#555-http-apis)) has the identifier
+  `<api>.<operation>`, for example `jira.getTicket`;
 - a command step and a call of the built-in `shell` tool have the identifier `shell.execute`;
 - a message to a remote agent has the identifier `a2a.<agent-id>.send`;
 - a workflow step has the identifier `workflow.start` ([section 5.6.6](#566-workflow-steps));
@@ -1003,6 +1007,106 @@ actionGroups:
   not apply to it. Manifest authors are responsible for complete mappings; runtimes SHOULD warn
   (`awp lint`) when a tool is likely to have such an effect but is not mapped. Runtimes MAY
   provide built-in mappings for tools they know and MUST document them.
+
+#### 5.5.5 HTTP APIs
+
+`spec.httpApis` declares HTTP APIs (for example REST endpoints) whose operations tool steps
+([section 5.6.7](#567-tool-steps)) may call. The manifest fixes the host, the method and the path
+of every request and names the credential; a tool step can only fill the declared parameters. An
+HTTP API needs no MCP server and no code: the runtime sends the request itself.
+
+```yaml
+httpApis:
+  - name: jira
+    baseUrl: https://tickets.example.com/rest/api/3
+    auth:
+      secretRef: JIRA_TOKEN
+    operations:
+      - name: getTicket
+        method: GET
+        path: /issue/{id}
+        query: [fields]
+      - name: writeTicket
+        method: PUT
+        path: /issue/{id}
+        body: update
+```
+
+| Field | Type | Req. | Description |
+| ----- | ---- | ---- | ----------- |
+| `name` | string | yes | Name of the API, referenced by `tool.server` of tool steps. MUST be unique among `spec.httpApis` and `spec.mcpServers`. |
+| `baseUrl` | string | yes | URL that every request of the API starts with. MUST use `https` and MUST NOT contain user information, a query, a fragment, a path segment `.` or `..` or a path parameter. Not expression-enabled. |
+| `auth.secretRef` | string | cond. | REQUIRED when `auth` is present: the credential ([section 7.9](#79-secrets)). The `scope` of the secret MUST include the name of the API. |
+| `auth.scheme` | string | no | `bearer` (default): header `Authorization: Bearer <secret>`. `basic`: the secret value is `user:password`, sent as `Authorization: Basic <base64>`. `header`: the secret value is the value of the header named by `auth.header`. |
+| `auth.header` | string | cond. | REQUIRED for `scheme: header` and only allowed there: the header name, for example `X-Api-Key`. |
+| `headers` | list | no | Fixed request headers, each with `name` and `value`. Not expression-enabled. MUST NOT name `Authorization`, `Proxy-Authorization`, `Cookie`, `Host`, `Content-Length`, `Content-Type`, `Transfer-Encoding`, `Connection` or the header of `auth.header`, and MUST NOT carry a credential. |
+| `operations` | list | yes | At least one operation. |
+
+Fields of an operation:
+
+| Field | Type | Req. | Description |
+| ----- | ---- | ---- | ----------- |
+| `name` | string | yes | Operation name, the `tool.name` of a tool step. Unique within the API; letters, digits, `_` and `-`. |
+| `description` | string | no | Free text. |
+| `method` | string | yes | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. |
+| `path` | string | yes | Path below `baseUrl`. It starts with `/`, contains no query and no fragment and no segment `.` or `..`. `{name}` is a **path parameter**: it is replaced by the argument `name`. Not expression-enabled. |
+| `query` | list of string | no | Names of the arguments that are sent as query parameters of the same name. |
+| `body` | string | no | Name of the argument whose value is the request body. Not allowed for `GET`. |
+
+1. **Parameters.** The parameters of an operation are its path parameters, the names in `query`
+   and the name in `body`. A name MUST NOT occur more than once among them. A tool step on the
+   operation MUST NOT pass an argument that is not a parameter and MUST pass an argument for every
+   path parameter; a manifest that violates this MUST be rejected. An argument of `query` or
+   `body` that the step does not pass is not sent.
+2. **Tool step.** A tool step whose `tool.server` names an HTTP API and whose `tool.name` names
+   one of its operations performs exactly one HTTP request. Everything in
+   [section 5.6.7](#567-tool-steps) applies: no model, the action `<api>.<operation>` under the
+   workflow's permissions, policies, approvals and budgets, the rendering of `args`, the
+   validation against `argsSchema` before the request, and the `tool.*` events. A `tool.name` that
+   is not an operation of the API MUST be rejected. Agents cannot use HTTP APIs: a tool source
+   ([section 5.5.2](#552-tool-sources)) MUST NOT name one.
+3. **Request.** The runtime builds the request from the rendered arguments:
+   - **URL.** `baseUrl` without a trailing `/`, followed by `path`. Each path parameter is
+     replaced by its argument, percent-encoded so that every character outside the unreserved
+     set of [RFC 3986] (letters, digits, `-`, `.`, `_`, `~`) is encoded; a `/` in an argument can
+     therefore never add a path segment. The argument MUST be a string, a number or a boolean; a
+     string MUST NOT be empty, `.` or `..`. Anything else fails the step with reason
+     `handoffInvalid` before the request.
+   - **Query.** Each passed `query` argument is appended as `name=value`, percent-encoded in the
+     same way. An array is sent as one parameter per element; an object or `null` fails the step
+     with reason `handoffInvalid`.
+   - **Body.** The value of the `body` argument, serialized as JSON, with
+     `Content-Type: application/json`.
+   - **Headers.** The fixed `headers`, the credential of `auth` and the headers the runtime needs
+     for the transport. No argument and no expression can set a header.
+4. **Fixed target.** The runtime MUST send the request to the scheme, host and port of `baseUrl`
+   and to no other. It MUST NOT follow redirects: a response with a status code `3xx` fails the
+   step. It MUST verify the TLS certificate of the host. If a `permissions.network` object of the
+   workflow has `egress: deny`, the host of `baseUrl` MUST be listed in its `allowHosts`
+   ([section 7.5.1](#751-fields)); otherwise the manifest MUST be rejected.
+5. **Credential.** Only `auth` supplies a credential. The runtime MUST send it to the host of
+   `baseUrl` only, and the rules of [section 7.9](#79-secrets) apply: the secret value reaches no
+   model, no event, no log and no approval request, and the runtime redacts it if the response
+   contains it.
+6. **Result.** A response with a status code `2xx` is the result of the action. If its media type
+   is `application/json` or ends with `+json` and the body is valid JSON, the parsed value is the
+   structured content of the result; otherwise the body, decoded as text, is the text content
+   (an empty body is the empty text). Outputs are filled as section 5.6.7 describes. Every other
+   status code, a transport error and a response that exceeds the size limit of the runtime fail
+   the step with reason `toolError`. The runtime MUST enforce a limit on the response size and
+   MUST document it. The step `timeout` covers the whole request. The `tool.executed` event of an
+   HTTP operation additionally carries `httpStatus` when a response was received.
+7. **Retries.** `retries` repeat the whole step and therefore send the request again. `GET`,
+   `PUT` and `DELETE` are idempotent by definition of HTTP; for `POST` and `PATCH` the author is
+   responsible. Runtimes SHOULD warn (`awp lint`) about `retries` on a `POST` or `PATCH`
+   operation.
+8. Unlike MCP servers ([section 5.5.1](#551-mcp-servers)), an HTTP API cannot be resolved by
+   runtime binding: a `tool.server` that names neither a declared MCP server nor a declared HTTP
+   API is treated as an MCP server.
+
+Example: [examples/ticket-optimizer-http.workflow.yaml](examples/ticket-optimizer-http.workflow.yaml)
+is the example of [section 5.6.7](#567-tool-steps) with the REST API of the ticket system instead
+of an MCP server.
 
 ### 5.6 Workflow steps
 
@@ -1360,13 +1464,13 @@ steps of a workflow hold the access, the agent steps between them only receive a
 
 | Field | Type | Req. | Description |
 | ----- | ---- | ---- | ----------- |
-| `tool.server` | string | cond. | REQUIRED for an MCP tool: name of an MCP server of `spec.mcpServers` ([section 5.5.1](#551-mcp-servers)). Absent: `tool.name` is a built-in tool of the runtime ([section 5.5.2](#552-tool-sources)). |
-| `tool.name` | string | yes | Tool name: the `name` of the MCP tool, or the name of the built-in tool. |
+| `tool.server` | string | cond. | REQUIRED for an MCP tool or an HTTP operation: name of an MCP server of `spec.mcpServers` ([section 5.5.1](#551-mcp-servers)) or of an HTTP API of `spec.httpApis` ([section 5.5.5](#555-http-apis)). Absent: `tool.name` is a built-in tool of the runtime ([section 5.5.2](#552-tool-sources)). |
+| `tool.name` | string | yes | Tool name: the `name` of the MCP tool, the name of the operation of the HTTP API, or the name of the built-in tool. |
 | `args` | object | no | The arguments of the call, a JSON object. Every string value inside `args`, at any depth, is expression-enabled ([section 3.9](#39-expressions)); a `${{ }}` that is not one of the references of section 3.9 MUST be rejected. The rule on literal credential fields ([section 7.9](#79-secrets)) applies inside `args` too: a tool that needs a credential gets it from the `auth` of its server, not from an argument. Default: no arguments. |
 | `argsSchema` | object | no | Schema ([section 5.9](#59-schemas)) that the rendered arguments MUST satisfy. |
 
 1. **One action, no model.** A tool step performs exactly one action: `<server>.<name>` for an
-   MCP tool, or the action identifier of the built-in tool
+   MCP tool or an operation of an HTTP API, or the action identifier of the built-in tool
    ([section 5.5.3](#553-action-identifiers)). The runtime MUST NOT invoke a model for a tool
    step. A tool step names no agent: it needs no entry in `spec.agents` and no tool source.
 2. **Governance.** The action is subject to the workflow's permissions
@@ -1392,7 +1496,8 @@ steps of a workflow hold the access, the agent steps between them only receive a
    arguments are the arguments of `tool.requested` and of an approval request
    ([section 7.6](#76-human-approval)): an approver sees exactly what will be sent.
 5. **Outcome.** The step succeeds when the action was executed and the tool did not report an
-   error. For MCP tools, a result with `isError: true` fails the step with reason `toolError`. A
+   error. For MCP tools, a result with `isError: true` fails the step with reason `toolError`; for
+   HTTP operations, [section 5.5.5](#555-http-apis) defines the result. A
    denied action fails the step with the reason of `tool.denied`. `retries` repeat the whole step,
    including the rendering, the validation and the evaluation of the action.
 6. **Outputs.** A tool step that declares exactly one output receives the whole result in it: the
@@ -1403,8 +1508,8 @@ steps of a workflow hold the access, the agent steps between them only receive a
    `schema` is validated like every other output ([section 5.9](#59-schemas)); text content is
    parsed as JSON first.
 7. `forEach` is not allowed on a tool step in `v1`.
-8. A tool step with `tool.server` belongs to the `mcp` profile, a tool step on a built-in tool to
-   the `core` profile. A runtime that does not support tool steps MUST reject a manifest with
+8. A tool step on an MCP tool belongs to the `mcp` profile, a tool step on an operation of an HTTP
+   API to the `http` profile, a tool step on a built-in tool to the `core` profile. A runtime that does not support tool steps MUST reject a manifest with
    `type: tool` (fail closed, [section 3.3](#33-unknown-fields-and-extensions)).
 
 **Example: a model that never reaches the ticket system.** Step `read` fetches the ticket, the
@@ -2002,7 +2107,7 @@ permissions:
 | `default` | string | `allow` or `deny`: decision for actions not matched by any key in `tools`. Default `deny` when `permissions` is present. |
 | `tools` | map | Keys are action identifiers, group identifiers or wildcard patterns. Values: `allow` (boolean, REQUIRED), `resources` (list of expression-enabled strings, OPTIONAL). |
 | `network.egress` | string | `allow` or `deny` (default `allow`): outbound network access of command steps and built-in tools. |
-| `network.allowHosts` | list | Host names reachable when `egress` is `deny`. |
+| `network.allowHosts` | list | Host names reachable when `egress` is `deny`. The host of every HTTP API of the workflow MUST be listed ([section 5.5.5](#555-http-apis)). |
 | `filesystem.read`, `filesystem.write` | list | Paths readable/writable by command steps and built-in tools. If set, all other paths MUST be inaccessible. |
 | `secrets` | list | Names of secrets the agent or workflow may use. Default: all secrets declared in `spec.secrets` that are scoped to the agent's tool sources. |
 | `environments` | list | Environment names in which this agent or workflow may run. Default: all. |
@@ -2146,9 +2251,10 @@ secrets:
 | `name` | string | yes | Secret name. |
 | `source` | string | yes | Opaque identifier of the secret store, resolved by the runtime (for example `secret-manager`, `vault`, `kubernetes`). |
 | `key` | string | no | Key of the secret within the store. Default: `name`. |
-| `scope` | list | no | MCP server names, agent ids or `command` that may receive the secret. Default: none. |
+| `scope` | list | no | MCP server names, names of HTTP APIs, agent ids or `command` that may receive the secret. Default: none. |
 
-- Fields that need a credential use `secretRef: <name>` (for example `mcpServers[].auth.secretRef`).
+- Fields that need a credential use `secretRef: <name>` (for example `mcpServers[].auth.secretRef`
+  and `httpApis[].auth.secretRef`).
   A `secretRef` MUST name a secret declared in `spec.secrets` whose `scope` includes the consumer;
   otherwise the manifest MUST be rejected.
 - Runtimes MUST reject manifests that contain fields named `token`, `password`, `apiKey`,
@@ -2518,7 +2624,7 @@ Example stream: [examples/audit-events.yaml](examples/audit-events.yaml).
 | `agent.completed` | Agent step finished. | `agentId`, `status`, `usage` |
 | `agent.failed` | Agent step failed. | `agentId`, `reason` |
 | `tool.requested` | An action was requested (before evaluation). | `action`, `server` (MCP), `arguments` (redacted per `payload`), optional `decision` |
-| `tool.executed` | An action was executed. | `action`, `outcome` (`success`, `error`), `durationMs`; for `workflow.start` also `child` (`executionId`, `name`, `version`, `digest`, [section 5.6.6](#566-workflow-steps)) |
+| `tool.executed` | An action was executed. | `action`, `outcome` (`success`, `error`), `durationMs`; for an operation of an HTTP API also `httpStatus`; for `workflow.start` also `child` (`executionId`, `name`, `version`, `digest`, [section 5.6.6](#566-workflow-steps)) |
 | `tool.denied` | An action was denied. | `action`, `reason` (`permissions`, `policy`, `dataPolicy`, `approval`, `budget`), `policy` (rule reference, if any) |
 | `policy.evaluated` | A decision was computed. | `action` or `operation`, `decision` (`allow`, `deny`, `requireApproval`), `evaluated` (list of sources and results) |
 | `policy.denied` | A rule or data/model policy denied an operation. | `rule`, `operation` |
@@ -2724,6 +2830,7 @@ Rules:
 | `mcp` | `core` | Sections 5.5.1-5.5.4 for `type: mcp`: MCP server declaration and resolution, tool filtering, tool steps on MCP tools (section 5.6.7), action identifiers per tool call, `tool.*` events per MCP call. |
 | `a2a` | `core` | Section 5.4.4: remote agents, agent card verification, the action `a2a.<id>.send`, data policy checks for remote agents. |
 | `interaction` | `core` | Section 5.8: input steps, agent requests with `humanInput`, answer validation, answerer identity, `input.*` events, declining MCP elicitation that is not allowed. |
+| `http` | `core` | Section 5.5.5: HTTP APIs, tool steps on their operations, request construction, the fixed target without redirects, credentials from `auth`, the result rules, `tool.*` events per request. |
 
 ### 11.3 Conformance statement
 
@@ -2786,6 +2893,14 @@ AWP anticipates a common command-line vocabulary (`awp validate`, `awp lint`, `a
   remote agents as external parties for data policies.
 - **Secrets.** Secrets are referenced, scoped and redacted ([section 7.9](#79-secrets)); scope
   them to the smallest set of consumers.
+- **HTTP APIs.** An HTTP API ([section 5.5.5](#555-http-apis)) lets the runtime send requests with
+  a credential. The manifest fixes host, method and path, so a reviewer sees every request a
+  workflow can make; arguments fill only declared parameters and are percent-encoded. Three risks
+  remain. A value that a model produced can be an argument: validate it with `argsSchema` and a
+  `pattern`, and take identifiers from tool steps or inputs, not from model output. A `baseUrl`
+  can name an internal host: operators SHOULD restrict the hosts that manifests may name, and
+  runtimes SHOULD refuse addresses of their own infrastructure (link-local and metadata
+  addresses). A response is untrusted input to a later model invocation, like every tool result.
 - **Human input.** A question composed by a model can carry data to the answerer, and an answer
   is untrusted input to the next model invocation, like a tool result. Answers never grant
   approvals ([section 5.8](#58-human-input)); limit agent requests with `maxRequests`.
@@ -2977,10 +3092,21 @@ section 14 (decision [D26](../../docs/decisions.md#d26-v1-is-the-stable-api-vers
 `apiVersion` changes. A digest ([section 9.1](#91-manifest-digest)) covers `apiVersion` and has to
 be recomputed. The alpha versions stay published and are not changed; new work targets `v1`.
 
+### 14.6 Additions to `v1`
+
+Compatible additions to `v1` after its publication. A manifest that uses one of them is rejected
+by a runtime that does not know it ([section 3.3](#33-unknown-fields-and-extensions)); every
+manifest that was valid before stays valid with the same meaning.
+
+| Date | Addition | Sections | Decision |
+| ---- | -------- | -------- | -------- |
+| 2026-12-26 | HTTP APIs: `spec.httpApis`, tool steps on their operations, the profile `http` ([AEP-0034](../../aep/0034-http-apis.md)). | 3.3, 5.5.3, 5.5.5, 5.6.7, 7.5.1, 7.9, 11.2, 12 | [D27](../../docs/decisions.md#d27-http-apis-are-the-first-addition-to-v1) |
+
 ## 15. References
 
 - [RFC 2119]: Key words for use in RFCs to Indicate Requirement Levels.
 - [RFC 8174]: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words.
+- [RFC 3986]: Uniform Resource Identifier (URI): Generic Syntax.
 - [RFC 8259]: The JavaScript Object Notation (JSON) Data Interchange Format.
 - [RFC 8785]: JSON Canonicalization Scheme (JCS).
 - RFC 3339: Date and Time on the Internet: Timestamps.
@@ -2991,6 +3117,7 @@ be recomputed. The alpha versions stay published and are not changed; new work t
 
 [RFC 2119]: https://www.rfc-editor.org/rfc/rfc2119
 [RFC 8174]: https://www.rfc-editor.org/rfc/rfc8174
+[RFC 3986]: https://www.rfc-editor.org/rfc/rfc3986
 [RFC 8259]: https://www.rfc-editor.org/rfc/rfc8259
 [RFC 8785]: https://www.rfc-editor.org/rfc/rfc8785
 [SemVer]: https://semver.org/spec/v2.0.0.html

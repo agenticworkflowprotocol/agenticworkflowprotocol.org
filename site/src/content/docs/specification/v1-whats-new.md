@@ -274,6 +274,12 @@ replaces `audit.retention.duration: 7y`.
 - State the profiles you support in a conformance statement with `awp: v1`
   ([Conformance](/implementations/conformance/)).
 
+## Added to v1 after publication
+
+`v1` grows only by compatible additions. A checker or runtime that does not know an addition rejects a manifest that uses it; it never ignores it. The list is in [section 14.6](/specification/v1/#146-additions-to-v1) of the specification.
+
+- **HTTP APIs** (`spec.httpApis`, [section 5.5.5](/specification/v1/#555-http-apis), AEP-0034, decision D27): a workflow declares REST endpoints with a base URL, a credential reference and operations with a fixed method and path. A tool step calls an operation by name, without a model and without an MCP server. The profile is `http`. Example: [Tool steps](/examples/tool-steps/). The project lead accepted the AEP without the external review; no runtime executes HTTP APIs yet.
+
 ## Proposed on top of v1
 
 The open AEPs were written against the alpha versions; none of them is applied to the text, schema

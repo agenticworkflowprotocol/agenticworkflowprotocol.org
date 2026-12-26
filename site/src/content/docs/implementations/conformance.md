@@ -12,6 +12,7 @@ description: "Profiles and conformance statements."
 | `mcp` | `core` | MCP servers as tool sources, action identifiers per tool call |
 | `a2a` | `core` | Remote agents, agent card verification |
 | `interaction` | `core` | Input steps, agent requests to a person, answer validation, `input.*` events |
+| `http` | `core` | HTTP APIs declared in the manifest (`spec.httpApis`), tool steps on their operations, the fixed target, credentials from `auth` |
 
 A runtime that claims conformance publishes a statement:
 

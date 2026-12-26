@@ -17,7 +17,7 @@ import { checkModelManifest, checkModelObject, checkModelRefRequirement } from '
 import { checkPolicyRules, checkPolicyShorthands } from './policy-syntax.mjs';
 import { checkAgentReferencePins, checkWorkflowStepPin } from './references.mjs';
 
-export const KNOWN_PROFILES = ['core', 'governance', 'audit', 'security', 'mcp', 'a2a', 'interaction'];
+export const KNOWN_PROFILES = ['core', 'governance', 'audit', 'security', 'mcp', 'a2a', 'interaction', 'http'];
 
 const EXPR_RE = /\$\{\{([\s\S]*?)\}\}/g;
 // The Expression pattern of the v1alpha5 schema. The strings inside the `args` of a tool step are
@@ -113,10 +113,106 @@ function forEachString(value, parts, fn) {
   else if (isObj(value)) for (const [k, v] of Object.entries(value)) forEachString(v, [...parts, k], fn);
 }
 
+/** 5.5.5 (v1): headers that the runtime sets itself or that carry credentials. */
+const HTTP_RESERVED_HEADERS = new Set(['authorization', 'proxy-authorization', 'cookie', 'host', 'content-length', 'content-type', 'transfer-encoding', 'connection']);
+const HTTP_FRAMING_HEADERS = new Set(['host', 'content-length', 'content-type', 'transfer-encoding', 'connection']);
+const HTTP_NOT_IDEMPOTENT = new Set(['POST', 'PATCH']);
+
+/** Path parameters of an operation path, or null when the braces are not well formed. */
+function httpPathParameters(path) {
+  const names = [];
+  for (const segment of path.split('/')) {
+    if (segment === '.' || segment === '..') return null;
+    const rest = segment.replace(/\{([a-zA-Z_][a-zA-Z0-9_-]{0,62})\}/g, (_, name) => { names.push(name); return ''; });
+    if (/[{}]/.test(rest)) return null;
+  }
+  return names;
+}
+
+/**
+ * 5.5.5 (v1): HTTP APIs. Returns the operations by API name for the tool step check.
+ */
+function checkHttpApis(spec, c) {
+  const apis = new Map();
+  const list = spec.httpApis ?? [];
+  if (list.length > 0) c.needProfile('http', 'spec.httpApis', '/spec/httpApis', '3.3');
+  list.forEach((api, i) => {
+    const base = ['spec', 'httpApis', i];
+    if (c.serverNames.has(api.name) || apis.has(api.name)) {
+      c.err('name.duplicate', '5.5.5', c.ptr(...base, 'name'), `the name "${api.name}" is used by another HTTP API or MCP server`);
+    }
+    if (api.auth) {
+      c.checkSecretRef(api.auth.secretRef, api.name, c.ptr(...base, 'auth', 'secretRef'));
+      if (typeof api.auth.header === 'string' && HTTP_FRAMING_HEADERS.has(api.auth.header.toLowerCase())) {
+        c.err('http.header-reserved', '5.5.5', c.ptr(...base, 'auth', 'header'), `the header "${api.auth.header}" is set by the runtime and cannot carry the credential`);
+      }
+    }
+    const basePath = api.baseUrl.replace(/^https:\/\/[^/]+/, '');
+    if (httpPathParameters(basePath) === null || /[{}]/.test(basePath)) {
+      c.err('http.path-invalid', '5.5.5', c.ptr(...base, 'baseUrl'), 'the path of baseUrl has no segment "." or ".." and no braces');
+    }
+    const host = /^https:\/\/(\[[^\]]*\]|[^/:]+)/.exec(api.baseUrl)?.[1]?.toLowerCase();
+    const network = spec.permissions?.network;
+    if (host && network?.egress === 'deny' && !(network.allowHosts ?? []).some(h => String(h).toLowerCase() === host)) {
+      c.err('http.host-not-allowed', '5.5.5', c.ptr(...base, 'baseUrl'), `permissions.network denies egress and allowHosts does not list "${host}"`);
+    }
+    const headers = new Set();
+    (api.headers ?? []).forEach((h, j) => {
+      const name = h.name.toLowerCase();
+      if (HTTP_RESERVED_HEADERS.has(name) || name === api.auth?.header?.toLowerCase()) {
+        c.err('http.header-reserved', '5.5.5', c.ptr(...base, 'headers', j, 'name'), `the header "${h.name}" is set by the runtime or carries a credential; it MUST NOT be a fixed header`);
+      }
+      if (headers.has(name)) c.err('name.duplicate', '5.5.5', c.ptr(...base, 'headers', j, 'name'), `duplicate header "${h.name}"`);
+      headers.add(name);
+    });
+    const operations = new Map();
+    api.operations.forEach((op, j) => {
+      const opBase = [...base, 'operations', j];
+      if (operations.has(op.name)) c.err('name.duplicate', '5.5.5', c.ptr(...opBase, 'name'), `duplicate operation name "${op.name}"`);
+      const pathParameters = httpPathParameters(op.path);
+      if (pathParameters === null) {
+        c.err('http.path-invalid', '5.5.5', c.ptr(...opBase, 'path'), 'a path consists of segments without "." and ".."; a parameter is {name} with a valid argument name');
+      }
+      const parameters = new Set();
+      const claim = (name, parts) => {
+        if (parameters.has(name)) c.err('http.parameter-duplicate', '5.5.5', c.ptr(...parts), `the argument "${name}" is used more than once in path, query and body`);
+        parameters.add(name);
+      };
+      (pathParameters ?? []).forEach(name => claim(name, [...opBase, 'path']));
+      (op.query ?? []).forEach((name, k) => claim(name, [...opBase, 'query', k]));
+      if (op.body !== undefined) {
+        claim(op.body, [...opBase, 'body']);
+        if (op.method === 'GET') c.err('http.body-not-allowed', '5.5.5', c.ptr(...opBase, 'body'), 'a GET operation has no request body');
+      }
+      if (!operations.has(op.name)) operations.set(op.name, { method: op.method, parameters, required: new Set(pathParameters ?? []) });
+    });
+    if (!apis.has(api.name)) apis.set(api.name, operations);
+  });
+  return apis;
+}
+
 /** 5.6.7 (v1alpha5): a tool step calls one tool of a declared MCP server or a built-in tool. */
 function checkToolStep(step, base, c) {
   const { server } = step.tool;
-  if (server !== undefined) {
+  const operations = server === undefined ? undefined : c.httpApis.get(server);
+  if (operations) {
+    c.needProfile('http', 'tool step on an HTTP API', c.ptr(...base), '3.3');
+    const op = operations.get(step.tool.name);
+    if (!op) {
+      c.err('http.operation-unknown', '5.5.5', c.ptr(...base, 'tool', 'name'), `the HTTP API "${server}" declares no operation "${step.tool.name}"`);
+    } else {
+      const args = isObj(step.args) ? step.args : {};
+      for (const key of Object.keys(args)) {
+        if (!op.parameters.has(key)) c.err('http.argument-unknown', '5.5.5', c.ptr(...base, 'args', key), `the operation "${server}.${step.tool.name}" has no parameter "${key}" in path, query or body`);
+      }
+      for (const name of op.required) {
+        if (!Object.hasOwn(args, name)) c.err('http.argument-missing', '5.5.5', c.ptr(...base, 'args'), `the path parameter "${name}" of "${server}.${step.tool.name}" needs an argument`);
+      }
+      if (HTTP_NOT_IDEMPOTENT.has(op.method) && (step.retries ?? 0) > 0) {
+        c.warn('http.retry-not-idempotent', '5.5.5', c.ptr(...base, 'retries'), `a retry sends the ${op.method} request again; ${op.method} is not idempotent`);
+      }
+    }
+  } else if (server !== undefined) {
     c.needProfile('mcp', 'tool step with tool.server', c.ptr(...base), '3.3');
     if (!c.serverNames.has(server)) {
       c.warn('mcp.server-unresolved', '5.5.1', c.ptr(...base, 'tool', 'server'), `MCP server "${server}" is not declared in spec.mcpServers; it must be resolvable by runtime binding`);
@@ -224,6 +320,8 @@ export function semanticCheck(doc, opts = {}) {
     });
   }
 
+  const httpApis = checkHttpApis(spec, { err, ptr, needProfile, serverNames, checkSecretRef });
+
   // 5.5.4: action groups must not contain other groups
   const groups = spec.actionGroups ?? {};
   for (const [g, members] of Object.entries(groups)) {
@@ -238,7 +336,9 @@ export function semanticCheck(doc, opts = {}) {
     (tools ?? []).forEach((t, i) => {
       if (t.type === 'mcp') {
         needProfile('mcp', 'tool source with type: mcp', ptr(...basePath, i), '3.3');
-        if (!serverNames.has(t.server)) {
+        if (httpApis.has(t.server)) {
+          err('http.not-a-tool-source', '5.5.5', ptr(...basePath, i, 'server'), `"${t.server}" is an HTTP API; only tool steps call HTTP APIs, an agent cannot list one as a tool source`);
+        } else if (!serverNames.has(t.server)) {
           warn('mcp.server-unresolved', '5.5.1', ptr(...basePath, i, 'server'), `MCP server "${t.server}" is not declared in spec.mcpServers; it must be resolvable by runtime binding`);
         }
       }
@@ -333,7 +433,7 @@ export function semanticCheck(doc, opts = {}) {
       for (const k of KRM_VERSIONS.has(doc.apiVersion) ? Object.keys(s.env ?? {}) : []) {
         if (k.startsWith('AWP_')) err('step.reserved-env', '5.6.4', ptr('spec', 'workflow', i, 'env', k), `environment variable "${k}" is reserved for the runtime (AWP_ prefix)`);
       }
-      if (s.type === 'tool') checkToolStep(s, ['spec', 'workflow', i], { ...rules, needProfile, serverNames });
+      if (s.type === 'tool') checkToolStep(s, ['spec', 'workflow', i], { ...rules, needProfile, serverNames, httpApis });
       if (v5 && profiles.has('security') && s.type === 'workflow') checkWorkflowStepPin(s, ['spec', 'workflow', i], rules);
       (v5 ? s.outputs ?? [] : []).forEach((o, j) => {
         if (isObj(o.schema)) checkSchema(o.schema, ['spec', 'workflow', i, 'outputs', j, 'schema'], rules);

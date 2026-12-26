@@ -145,7 +145,9 @@ Decided on 2026-10-10 ([decision log D16](decisions.md#d16-external-reviewer-bef
    [D22](decisions.md#d22-v1alpha3-becomes-the-current-draft) (AEPs 0015 to 0020) and
    [D23](decisions.md#d23-conditional-steps-and-workflow-steps-start-v1alpha4) (AEPs 0001 and
    0028) and [D25](decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5)
-   (AEPs 0003 in part, 0012, 0029, 0030, 0032 and 0033). They do not
+   (AEPs 0003 in part, 0012, 0029, 0030, 0032 and 0033) and
+   [D27](decisions.md#d27-http-apis-are-the-first-addition-to-v1) (AEP-0034, a compatible addition
+   to `v1`). They do not
    change this rule for any other AEP; reviews of the excepted AEPs are still invited and handled
    as errata. [D26](decisions.md#d26-v1-is-the-stable-api-version) accepts no AEP; it published
    `v1` with the excepted AEPs in it, so a review finding that needs an incompatible change can
