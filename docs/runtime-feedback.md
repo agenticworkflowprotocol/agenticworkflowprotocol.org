@@ -43,7 +43,8 @@ portable runtimes, **should** needs a rule, **minor** is editorial or informativ
 | Amendment drafted in an existing AEP that is not applied yet (from section 10) | G71, G72 (AEP-0007); G74 (AEP-0002); G75 (AEP-0005); G76 (AEP-0009); G78 (AEP-0013). Open questions there or in AEP-0026: G70, G77, G84, G85 |
 | Covered by an existing AEP that is not applied yet | G02, G06, G22; G41 (AEP-0004); G48, G57 (AEP-0019 open question 1); G52 (AEP-0021); G55 (AEP-0012); G59, G60 (AEP-0008) |
 | Applied to the `v1alpha4` draft and accepted (AEP-0001, decision D23) | G04 |
-| New AEP or amendment drafted (from section 11) | G88 (AEP-0030); G89 (AEP-0023); G90 (AEP-0021); G91, G92 (AEP-0029, AEP-0030, AEP-0031); G93 (AEP-0032); G94 (AEP-0033) |
+| Applied to the `v1alpha5` draft and accepted (decision D25) | G88 (AEP-0030); G91, G92 (AEP-0029, AEP-0030); G93 (AEP-0032); G94 (AEP-0033); G55 (AEP-0012, tool steps); G02 in part (AEP-0003, output schemas) |
+| New AEP or amendment drafted, not applied (from section 11) | G89 (AEP-0023); G90 (AEP-0021); G92 for MCP servers (AEP-0031) |
 | Recorded as an issue | G95 |
 | Open, needs a decision whether and how | G05, G09, G11, G12, G13, G16 to G21, G24 to G39, G77, G79, G80, K |
 
@@ -336,3 +337,8 @@ section 10: the split between facts and deployment data stays, the shape changes
     AEP-0008 and AEP-0031 replaces the kind `McpCatalog` of AEP-0007.
 13. G91 changes the accepted AEP-0028 (range to exact version, plus `workflow.digest`): an erratum
     of the `v1alpha4` draft, or part of AEP-0029 for the next acceptance?
+
+Questions 12 and 13 are answered by decision
+[D25](decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5): 12 yes
+(AEP-0030 supersedes AEP-0008; AEP-0031 stays a Draft until AEP-0007 is applied), 13 part of
+AEP-0029 in the new draft `v1alpha5`.

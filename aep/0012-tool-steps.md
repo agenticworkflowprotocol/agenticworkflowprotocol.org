@@ -7,10 +7,10 @@
 | **Authors** | AI agent on behalf of @agenticworkflowprotocol |
 | **Shepherd** | Project lead (proposed; not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
-| **Status** | Draft |
+| **Status** | Accepted (lead decision D25) |
 | **Reviewer roles needed** | runtime implementer, security reviewer, MCP practitioner. None identified yet; an external review is required before `Accepted` ([aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)). |
 | **Owner decisions** | [D18](../docs/decisions.md#d18-implementation-experience-goes-into-aeps-and-implementer-guidance) (2026-11-18) |
-| **Target API version** | `v1alpha4` (proposed, not yet in scope; `v1alpha3` until [D24](../docs/decisions.md#d24-v1alpha4-becomes-the-current-draft), `v1alpha2` until [D22](../docs/decisions.md#d22-v1alpha3-becomes-the-current-draft)) |
+| **Target API version** | `v1alpha5` (in the draft, spec section 5.6.7) |
 | **Profiles affected** | `core` (step type), `mcp` (tool steps on MCP tools) |
 | **Created** | 2026-11-18 |
 | **Discussion** | issue to be opened |
@@ -253,6 +253,10 @@ exists.
 3. Should outputs be selectable from the tool result with a path (for example `from: content.0.text`)?
 
 ## Decision
+
+**Accepted by lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5) on 2026-12-26**, in the form written into the `v1alpha5` draft, without the external review of aep-process 5.1 (recorded exception). Reviews are still invited; findings are handled as errata of the draft or as new AEPs. Deviations of the draft from the text above: a tool step names **no agent** (open question 1 is answered: `agent` is not a field of a tool step; the workflow's permissions apply, and a tool step exposes its tool to no agent); `tool.server` names a server of `spec.mcpServers` directly; `argsSchema` validates the rendered arguments (with AEP-0003); a tool step that declares exactly one output receives the whole result (structured content, else text), several outputs take the members of the structured content; a single expression keeps its JSON type for inputs and for outputs with a schema, an output without a schema is text. The semantic rules `step.tool-not-exposed` and `step.tool-agent-not-inline` do not exist. Open questions 2 and 3 stay open.
+
+Earlier text of this section:
 
 Draft. Not in the `v1alpha2` scope until an amendment of the [scope table](../docs/decisions.md#2-resulting-scope-of-v1alpha2).
 

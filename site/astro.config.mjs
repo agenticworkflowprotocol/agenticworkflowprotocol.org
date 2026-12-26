@@ -75,6 +75,7 @@ export default defineConfig({
         { label: 'Specification', items: [
           { label: 'Overview', slug: 'specification' },
           { label: 'v1alpha4 (current draft)', slug: 'specification/v1alpha4' },
+          { label: 'v1alpha5 (next draft)', slug: 'specification/v1alpha5' },
           { label: "v1alpha4: what's new", slug: 'specification/v1alpha4-whats-new' },
           { label: 'Migrating to v1alpha4', slug: 'specification/migrating-to-v1alpha4' },
           { label: 'v1alpha3 (draft)', slug: 'specification/v1alpha3' },

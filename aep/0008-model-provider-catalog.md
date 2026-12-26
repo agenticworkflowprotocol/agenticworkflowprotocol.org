@@ -7,15 +7,15 @@
 | **Authors** | AI agent on behalf of @agenticworkflowprotocol |
 | **Shepherd** | Project lead (proposed; not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
-| **Status** | Review (proposed for `v1alpha4`; not accepted) |
+| **Status** | Superseded |
 | **Reviewer roles needed** | runtime implementer, security reviewer. None identified yet; an external review is required before `Accepted` ([aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)). |
 | **Owner decisions** | [D10](../docs/decisions.md#d10-model-catalog-prices-in-an-own-kind-referenced-by-digest) (2026-10-10) |
-| **Target API version** | `v1alpha4` (`v1alpha3` until [D24](../docs/decisions.md#d24-v1alpha4-becomes-the-current-draft)) |
+| **Target API version** | - (superseded) |
 | **Profiles affected** | `governance`, `audit` |
 | **Created** | 2026-10-09 |
 | **Discussion** | issue to be opened |
 | **Supersedes** | - |
-| **Superseded-by** | - |
+| **Superseded-by** | [AEP-0030](0030-model-kind.md) |
 
 ## Summary
 
@@ -194,6 +194,10 @@ No implementation of this AEP exists.
 2. Should price units include per-request or per-image prices?
 
 ## Decision
+
+**Superseded by [AEP-0030](0030-model-kind.md)** (lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5), 2026-12-26): one `Model` object per model, referenced by name, replaces the list kind `ModelCatalog`. This AEP is kept for the record.
+
+Earlier text of this section:
 
 2026-11-27 ([D24](../docs/decisions.md#d24-v1alpha4-becomes-the-current-draft)): the target is now `v1alpha4`, the current draft. The owner direction below is kept as recorded.
 

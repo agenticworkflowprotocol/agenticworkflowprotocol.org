@@ -341,6 +341,66 @@ a single implementation and were removed from this log by D17.
   `SECURITY.md` (supported versions), `docs/cli.md`, `docs/site-plan.md`, `README.md`,
   `site/`; in the tool repositories `awp-validator` and `awp-editor`.
 
+### D25. Tool steps, schemas, references by name, kind `Model`, policy syntax and durations start `v1alpha5`
+
+- **Question**: pull request #35 (runtime feedback G88 to G95) asks two questions of the project
+  lead (runtime feedback section 12, questions 12 and 13) and proposes AEPs 0029 to 0033. The owner
+  also asks for workflows in which a model never reaches a system itself: single tool calls as
+  steps of their own, without a model, with JSON Schemas for what the steps hand over. AEP-0012
+  (tool steps) and AEP-0003 (typed handoffs) describe that and are not applied. Add all of this to
+  the current draft `v1alpha4`, or start a new version?
+- **Decision** (owner instruction of 2026-12-26, carried out by the lead agent): pull request #35
+  is merged. The project lead accepts AEPs 0012, 0029, 0030, 0032 and 0033 and the part of AEP-0003
+  named below, in the form written into a new draft, `v1alpha5`. As in D19, D22 and D23, this is an
+  exception to D16 for these AEPs only: they are accepted without the external review; reviews are
+  still invited and handled as errata of the draft or as new AEPs. The owner waives the 5-day
+  discussion period (alpha waiver of GOVERNANCE.md).
+  - **Question 12: yes.** The rule "one object per thing, references by name, pins by profile or
+    policy" is recorded: references resolve by name within the scope; `version` and `digest` are
+    optional assertions that the runtime verifies; the runtime records what it resolved for every
+    execution; under the `security` profile, references to behaviour that authors write (`Agent`,
+    prompt, child `Workflow`) carry a version or a digest; objects owned by the platform are one
+    object per thing and are not collected in list kinds. This revisits D10: prices stay in an own
+    kind, but as one `Model` object per model, referenced by name with an optional digest.
+    AEP-0030 supersedes AEP-0008.
+  - **Question 13: part of AEP-0029, not an erratum.** `v1alpha4` keeps the accepted text of
+    AEP-0028; in `v1alpha5` the `version` of a workflow step is an assertion and `workflow.digest`
+    exists.
+  - **AEP-0031 (kind `McpServer`) stays a Draft.** It is the accepted direction (one object per MCP
+    server, referenced by name), but it builds on the catalog fields of AEP-0007, which no draft
+    contains. It is applied together with AEP-0007 or after it. The amendments of pull request #35
+    to AEPs 0003 (typing), 0021 and 0023 stay proposals where their base AEP is not applied; the
+    typing rules of AEP-0003 are applied with it.
+  - **Choices where the draft needed one** (each open to errata): AEP-0012: a tool step names no
+    agent (its open question 1); it is governed by the workflow's permissions, and a tool step that
+    declares one output receives the whole result. AEP-0003: `outputs[].schema`, `onInvalid`,
+    `spec.schemas`, the typing rules and `handoff.invalid` are applied; the arguments of a tool
+    step get `argsSchema`; the step field `input` with `from` and `schema` is **not** applied,
+    because `input` is the payload of input steps since `v1alpha3` (a new name needs an amendment
+    of the AEP); the semantic codes are `handoff.schema-*`, because `schema.*` names diagnostics of
+    the structural schema. AEP-0029: one reason `referenceNotFound`, workflow steps keep
+    `workflowNotFound`; ranges stay allowed in `workflow.version` as assertions; entries of
+    `policies.include` need no pin under `security`; `promptRef` follows the rules with opaque
+    `name` and `version` until prompts are a kind. AEP-0030: `Model` is namespaced; the entry point
+    of the kind in the JSON Schema is `$defs/ModelManifest`, `$defs/Model` stays the model object;
+    unknown parameters are rejected by the closed schema and extension parameters live in
+    `parameters.extensions`; `requirements.modelRef` is checked statically (`model.ref-required`).
+    AEP-0032: AWP operator spelling (`in`, `notIn`); no `none` value; five shorthands; extension
+    attributes use the `x-` prefix of section 3.3; the value sets of `risk.level`,
+    `data.classification` and `actor.type` are checked (`policy.value-invalid`). AEP-0033:
+    omitting `retention.days` means no requested minimum.
+- **Consequence**: `v1alpha4` stays the current draft (D24); `v1alpha5` is the next draft, added
+  next to it. `v1alpha1` to `v1alpha4` are not changed. `awp-check.mjs migrate` converts all four
+  to `v1alpha5` (`--to v1alpha4` keeps the former target); the conversion of the policy syntax, the
+  durations and the retention is mechanical, pins for the `security` profile are reported as notes.
+  The CRDs serve `v1alpha3` (storage), `v1alpha4` and `v1alpha5`; the CRD `models` serves
+  `v1alpha5` only. The validator and the editor support `v1alpha5` in the same change.
+- **Applied in**: this log, `aep/0003`, `aep/0008`, `aep/0012`, `aep/0029` to `aep/0033`,
+  `spec/v1alpha5/`, `schema/awp.v1alpha5.json`, `schema/crd/`, `schema/README.md`, `conformance/`
+  (`v1alpha5/`, `handoff-schemas.mjs`, `models.mjs`, `policy-syntax.mjs`, `references.mjs`,
+  `migrate-v1alpha5.mjs`), `spec/README.md`, `docs/aep-process.md` (5.1 rule 1),
+  `docs/runtime-feedback.md`, `GOVERNANCE.md`, `site/`.
+
 ## 2. Resulting scope of `v1alpha2`
 
 Amended by D22: the AEPs that targeted `v1alpha2` and are not accepted target `v1alpha3`, the
@@ -352,16 +412,16 @@ current draft. `v1alpha3` keeps what it has and only gets errata.
 | --- | --- | --- | --- |
 | 0001 | Conditional steps (`when`) | `v1alpha4`, accepted and in the draft (`v1alpha2` until D22, `v1alpha3` until D23) | D5, D6, D22, D23 |
 | 0002 | Argument constraints, call limits, no prefix wildcards | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D4, D22, D24 |
-| 0003 | Typed handoffs | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | scope decision of 2026-10-10, D22, D24 |
+| 0003 | Typed handoffs | `v1alpha5`, accepted in part and in the draft (output schemas, `spec.schemas`, typing; not the step field `input`) | scope decision of 2026-10-10, D22, D24, D25 |
 | 0004 | Event references | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D7, D22, D24 |
 | 0005 | Kind `Prompt` | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D8, D22, D24 |
 | 0006 | Kind `Playbook` | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D8, D22, D24 |
 | 0007 | MCP catalog (in `mcp`, aligned with MCP) | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D8 + D9, D22, D24 |
-| 0008 | `ModelCatalog` kind, referenced by digest | `v1alpha4` (`v1alpha3` until D24) | D10, D24 |
+| 0008 | `ModelCatalog` kind, referenced by digest | superseded by AEP-0030 | D10, D24, D25 |
 | 0009 | Audit payload levels, mandatory `contentRetention` | `v1alpha4` (`v1alpha3` until D24) | D11, D24 |
 | 0010 | Digest canonicalisation | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | scope decision of 2026-10-10, D22, D24 |
 | 0011 | Required extensions | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D3, D22, D24 |
-| 0012 | Tool steps | proposed for `v1alpha4`, not yet in scope | D18, D22, D24 |
+| 0012 | Tool steps | `v1alpha5`, accepted and in the draft | D18, D22, D24, D25 |
 | 0013 | Runtime clarifications | proposed for `v1alpha4`, not yet in scope | D18, D22, D24 |
 | 0014 | Input examples and object schemas | proposed for `v1alpha4`, not yet in scope | D18, D22, D24 |
 | 0022 | Step iteration (`forEach`) | `v1alpha2`, in the draft since 2026-11-19; also in `v1alpha3` | D19, D20 |
@@ -369,11 +429,13 @@ current draft. `v1alpha3` keeps what it has and only gets errata.
 | 0021 | Extension model (concept) | proposed for `v1alpha4`, not applied | D20, D22, D24 |
 | 0023-0027 | Step isolation, event triggers, state, interactive execution, agent engine | proposed for `v1alpha4`, not applied | D18, D24 |
 | 0028 | Workflow steps (`type: workflow`) | `v1alpha4`, accepted and in the draft | D23 |
-| 0029-0031 | References by name, kinds `Model` and `McpServer` | proposed for `v1alpha4`, not applied; 0030 proposes to revisit D10 | D18, D21 |
-| 0032-0033 | Policy syntax, durations | proposed for the API version after `v1alpha4`, not applied | D18, D21 |
+| 0029-0030 | References by name, kind `Model` | `v1alpha5`, accepted and in the draft; 0030 revisits D10 | D18, D21, D25 |
+| 0031 | Kind `McpServer` | proposed, not applied (after AEP-0007) | D18, D21, D25 |
+| 0032-0033 | Policy syntax, durations | `v1alpha5`, accepted and in the draft | D18, D21, D25 |
 
 Since D19 `v1alpha2` exists as a draft, since D22 `v1alpha3` was the current draft. Since D23
-`v1alpha4` (`v1alpha3` plus AEPs 0001 and 0028) exists, since D24 it is the current draft. `v1alpha4` is
+`v1alpha4` (`v1alpha3` plus AEPs 0001 and 0028) exists, since D24 it is the current draft. Since D25
+`v1alpha5` exists as the next draft. `v1alpha4` is
 completed (no longer a draft) when every AEP in its scope is `Accepted` and written into it, or
 explicitly moved to a later version by an amendment to this table (an AEP that does not find a
 reviewer must not block the others).

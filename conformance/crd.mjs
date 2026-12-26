@@ -2,7 +2,10 @@
 // Generates Kubernetes CustomResourceDefinitions from the AWP JSON Schemas (v1alpha3 spec 3.10).
 // One CRD per kind serves every version with the Kubernetes resource model (v1alpha3 and later);
 // v1alpha3 stays the storage version while it is the current draft. The versions differ only by
-// additions, so the API server converts between them by changing apiVersion (strategy None).
+// additions up to v1alpha4, so the API server converts between them by changing apiVersion
+// (strategy None). v1alpha5 changes the policy syntax and the durations: storing it next to older
+// objects needs a conversion webhook (v1alpha5 spec 3.10). A kind is served from the version that
+// introduces it (`since`).
 //
 //   node conformance/crd.mjs write    writes schema/crd/<plural>.yaml
 //   node conformance/crd.mjs check    fails if the files are missing or stale
@@ -20,7 +23,7 @@ import { stringify } from 'yaml';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
-const VERSIONS = ['v1alpha3', 'v1alpha4'];
+const VERSIONS = ['v1alpha3', 'v1alpha4', 'v1alpha5'];
 const STORAGE_VERSION = 'v1alpha3';
 const GROUP = 'awp.agenticworkflowprotocol.org';
 const OUT_DIR = path.join(root, 'schema', 'crd');
@@ -38,6 +41,7 @@ export const KINDS = [
   { kind: 'Workflow', plural: 'workflows', specDef: 'WorkflowSpec', statusDef: 'ManifestStatus', columns: MANIFEST_COLUMNS },
   { kind: 'Agent', plural: 'agents', specDef: 'AgentSpec', statusDef: 'ManifestStatus', columns: MANIFEST_COLUMNS },
   { kind: 'Policy', plural: 'policies', specDef: 'PolicySpec', statusDef: 'ManifestStatus', columns: MANIFEST_COLUMNS },
+  { kind: 'Model', plural: 'models', specDef: 'ModelSpec', statusDef: 'ManifestStatus', columns: MANIFEST_COLUMNS, since: 'v1alpha5' },
   {
     kind: 'WorkflowRun',
     plural: 'workflowruns',
@@ -117,14 +121,14 @@ function convertObject(schema, node, out, seen) {
 }
 
 /** One entry of spec.versions: the structural schema of `version` for one kind. */
-function crdVersion(schema, version, { kind, specDef, statusDef, columns }) {
+function crdVersion(schema, version, { kind, specDef, statusDef, columns }, storage) {
   const spec = convert(schema, { $ref: `#/$defs/${specDef}` });
   // status is typed so that the API server checks runtime writes; unknown fields are kept
   const status = { ...convert(schema, { $ref: `#/$defs/${statusDef}` }), 'x-kubernetes-preserve-unknown-fields': true };
   return {
     name: version,
     served: true,
-    storage: version === STORAGE_VERSION,
+    storage,
     subresources: { status: {} },
     additionalPrinterColumns: columns,
     schema: {
@@ -147,6 +151,9 @@ function crdVersion(schema, version, { kind, specDef, statusDef, columns }) {
 /** @param {Map<string, object>} schemas JSON Schema per version */
 export function crdFor(schemas, entry) {
   const { kind, plural } = entry;
+  const served = [...schemas].filter(([version]) => VERSIONS.indexOf(version) >= VERSIONS.indexOf(entry.since ?? VERSIONS[0]));
+  // A kind that the storage version does not have is stored in the first version that serves it.
+  const storageVersion = served.some(([version]) => version === STORAGE_VERSION) ? STORAGE_VERSION : served[0][0];
   return {
     apiVersion: 'apiextensions.k8s.io/v1',
     kind: 'CustomResourceDefinition',
@@ -155,7 +162,7 @@ export function crdFor(schemas, entry) {
       group: GROUP,
       names: { kind, listKind: `${kind}List`, plural, singular: kind.toLowerCase(), categories: ['awp'] },
       scope: 'Namespaced',
-      versions: [...schemas].map(([version, schema]) => crdVersion(schema, version, entry)),
+      versions: served.map(([version, schema]) => crdVersion(schema, version, entry, version === storageVersion)),
     },
   };
 }

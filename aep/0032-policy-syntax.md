@@ -7,10 +7,10 @@
 | **Authors** | @agenticworkflowprotocol |
 | **Shepherd** | to be assigned (not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
-| **Status** | Draft |
+| **Status** | Accepted (lead decision D25) |
 | **Reviewer roles needed** | runtime implementer, language or schema reviewer |
 | **Reviewers** | none yet |
-| **Target API version** | the next API version after `v1alpha4` (incompatible change) |
+| **Target API version** | `v1alpha5` (in the draft, spec sections 8.1 and 8.3) |
 | **Profiles affected** | `core`, `governance` |
 | **Created** | 2026-11-27 |
 | **Discussion** | issue to be opened |
@@ -245,6 +245,10 @@ None. The reference checker and the editor would need the new schema and the `mi
    shorthands stay limited to the current five?
 
 ## Decision
+
+**Accepted by lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5) on 2026-12-26**, in the form written into the `v1alpha5` draft, without the external review of aep-process 5.1 (recorded exception). Reviews are still invited; findings are handled as errata of the draft or as new AEPs. Answers to the open questions: 1. no `none` value; 2. AWP spelling (`in`, `notIn`); 3. the five shorthands stay. Extension attributes use the `x-` prefix of spec 3.3 instead of a domain prefix. The value sets of `risk.level`, `data.classification` and `actor.type` and the unknown keys are semantic rules (`policy.value-invalid`, `policy.unknown-key`).
+
+Earlier text of this section:
 
 Not decided.
 

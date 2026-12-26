@@ -36,6 +36,30 @@ Examples of unacceptable behavior include:
 * Other conduct which could reasonably be considered inappropriate in a
   professional setting
 
+## Responsibility for the whole project
+
+AWP is a specification together with the tools people use to work with it. A change that leaves
+the reference validator or the editor behind breaks things for everyone who relies on them, so
+taking care of them is part of acting responsibly in this community:
+
+* Everyone who contributes a change that affects what a valid manifest is or how it is shown (the
+  specification of an API version, a JSON Schema, the conformance suite, the reference checker or
+  `migrate`) MUST also open the matching pull requests in
+  [`awp-validator`](https://github.com/agenticworkflowprotocol/awp-validator) and [`awp-editor`](https://github.com/agenticworkflowprotocol/awp-editor), and link them in the pull request of the change.
+  This holds for every contributor: people, maintainers and agents working on their behalf.
+* The change is not merged before both pull requests exist and their tests pass. They are merged
+  together: the validator first, then the editor, which builds on it.
+* If a tool needs no change, the pull request says so and why (for example a Draft AEP or an
+  editorial fix that changes no schema), instead of a link.
+* A contributor who cannot make the change in a tool says so in the pull request and asks for
+  help there; a maintainer or another contributor then provides the missing pull request. Leaving
+  it out silently is not acceptable.
+
+How to do it is described in [CONTRIBUTING.md](CONTRIBUTING.md#changes-reach-the-validator-and-the-editor)
+and, step by step, in [AGENTS.md](AGENTS.md#new-api-versions). Maintainers enforce this rule in
+review; it is not a matter for the enforcement ladder below unless someone ignores it repeatedly
+and on purpose.
+
 ## Enforcement Responsibilities
 
 Community leaders are responsible for clarifying and enforcing our standards of
@@ -118,6 +142,8 @@ community.
 This Code of Conduct is adapted from the [Contributor Covenant][homepage],
 version 2.1, available at
 [https://www.contributor-covenant.org/version/2/1/code_of_conduct.html][v2.1].
+The section "Responsibility for the whole project" is an addition of this project and not part of
+the Contributor Covenant.
 
 Community Impact Guidelines were inspired by
 [Mozilla's code of conduct enforcement ladder][Mozilla CoC].

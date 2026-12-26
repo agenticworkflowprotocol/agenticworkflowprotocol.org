@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Reference checker for AWP manifests (v1alpha1 to v1alpha4) and the conformance suites.
+// Reference checker for AWP manifests (v1alpha1 to v1alpha5) and the conformance suites.
 //
 //   node conformance/awp-check.mjs check   [--profiles core,governance] [--verify-digest] [--json] <file...>
 //   node conformance/awp-check.mjs run     [--json]
-//   node conformance/awp-check.mjs migrate <file>   (v1alpha1, v1alpha2 or v1alpha3 -> v1alpha4, YAML on stdout)
+//   node conformance/awp-check.mjs migrate [--to v1alpha4|v1alpha5] <file>   (older version -> v1alpha5, YAML on stdout)
 //
 // Layers: yaml (spec 3.1) -> schema (schema/awp.<version>.json, chosen by apiVersion)
 // -> semantic (conformance/semantic.mjs).
@@ -15,13 +15,13 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { parseAllDocuments, stringify, visit, isScalar, isCollection, LineCounter } from 'yaml';
 import { semanticCheck, KNOWN_PROFILES } from './semantic.mjs';
-import { migrateToV1alpha4 } from './migrate.mjs';
+import { MIGRATIONS, DEFAULT_MIGRATION_TARGET } from './migrate.mjs';
 import { checkCrds } from './crd.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const API_GROUP = 'awp.agenticworkflowprotocol.org';
-const VERSIONS = ['v1alpha1', 'v1alpha2', 'v1alpha3', 'v1alpha4'];
+const VERSIONS = ['v1alpha1', 'v1alpha2', 'v1alpha3', 'v1alpha4', 'v1alpha5'];
 
 const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false });
 const validators = new Map(VERSIONS.map(v => [
@@ -110,14 +110,16 @@ function formatDiag(d) {
 }
 
 function parseArgs(argv) {
-  const o = { _: [], profiles: undefined, json: false, verifyDigest: false };
+  const o = { _: [], profiles: undefined, json: false, verifyDigest: false, to: DEFAULT_MIGRATION_TARGET };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') o.json = true;
     else if (a === '--verify-digest') o.verifyDigest = true;
+    else if (a === '--to') o.to = argv[++i];
     else if (a === '--profiles') o.profiles = (argv[++i] ?? '').split(',').map(s => s.trim()).filter(Boolean);
     else o._.push(a);
   }
+  if (!Object.hasOwn(MIGRATIONS, o.to)) { console.error(`unknown migration target: ${o.to}`); process.exit(2); }
   if (o.profiles) for (const p of o.profiles) if (!KNOWN_PROFILES.includes(p)) { console.error(`unknown profile: ${p}`); process.exit(2); }
   return o;
 }
@@ -172,34 +174,38 @@ function runVersion(version) {
   return { index, results };
 }
 
-// Older versions stay convertible: the manifest examples of every version that `migrate` converts
-// from must validate after migration to its target version (spec v1alpha4 section 14).
-const MIGRATION_TARGET = 'v1alpha4';
+// Older versions stay convertible: the manifest examples and valid cases of every older version
+// must validate after migration to every later target of `migrate` (spec v1alpha5 section 14).
+// Under the security profile v1alpha5 requires pins that migration cannot add (spec 3.13); that
+// one diagnostic is expected and reported by `migrate` as a note.
+const UNMIGRATABLE_CODES = new Set(['security.reference-pin']);
 
-/** Migrates every manifest of a file and validates the result as MIGRATION_TARGET. */
-function migratedResult({ id, file, profiles }) {
+/** Migrates every manifest of a file to `target` and validates the result. */
+function migratedResult({ id, file, profiles, target }) {
   const loaded = loadManifests(fs.readFileSync(path.join(root, file), 'utf8'));
   if (loaded.some(l => l.value === undefined)) return { id, file, section: '14', expect: 'valid', ok: false, detail: 'not a valid YAML manifest file' };
-  const docs = loaded.map(({ value }) => stringify(migrateToV1alpha4(value).document, { lineWidth: 0 }));
+  const docs = loaded.map(({ value }) => stringify(MIGRATIONS[target](value).document, { lineWidth: 0 }));
   // Digests are not verified: migration changes the digest input, `migrate` asks to recompute it.
-  const errs = errorsOf(validateText(docs.join('---\n'), file, { profiles }));
+  const errs = errorsOf(validateText(docs.join('---\n'), file, { profiles })).filter(e => !UNMIGRATABLE_CODES.has(e.code));
   return { id, file, section: '14', expect: 'valid', ok: errs.length === 0, detail: errs[0] ? formatDiag(errs[0]) : '' };
 }
 
-function migratedExampleResults() {
+/** The `migrate:` cases of one target. The newest target keeps the plain `migrate:` prefix. */
+function migratedExampleResults(target) {
+  const label = target === DEFAULT_MIGRATION_TARGET ? 'migrate' : `migrate-to-${target}`;
   const results = [];
-  for (const version of VERSIONS.slice(0, VERSIONS.indexOf(MIGRATION_TARGET))) {
+  for (const version of VERSIONS.slice(0, VERSIONS.indexOf(target))) {
     const dir = suiteDir(version);
     const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
     const nonManifests = new Set(index.nonManifestExamples ?? []);
     const exDir = path.join(root, 'spec', version, 'examples');
     for (const f of fs.readdirSync(exDir).filter(f => /\.ya?ml$|\.json$/.test(f) && !nonManifests.has(f)).sort()) {
-      results.push(migratedResult({ id: `migrate:${version}/${f}`, file: `spec/${version}/examples/${f}` }));
+      results.push(migratedResult({ id: `${label}:${version}/${f}`, file: `spec/${version}/examples/${f}`, target }));
     }
     // The valid cases of the suite exercise what the examples do not: x- fields, owner shorthand,
-    // plain policy conditions.
+    // plain policy conditions, shorthands and durations.
     for (const t of index.tests.filter(t => t.expect === 'valid')) {
-      results.push(migratedResult({ id: `migrate:${version}/${t.file}`, file: path.relative(root, path.join(dir, t.file)), profiles: t.profiles }));
+      results.push(migratedResult({ id: `${label}:${version}/${t.file}`, file: path.relative(root, path.join(dir, t.file)), profiles: t.profiles, target }));
     }
   }
   return results;
@@ -210,8 +216,8 @@ function runSuite({ json }) {
   const crdProblems = checkCrds();
   const results = [
     ...runs.flatMap(r => r.results),
-    ...migratedExampleResults(),
-    { id: 'crd:v1alpha3,v1alpha4', file: 'schema/crd', section: '3.10', expect: 'fresh', ok: crdProblems.length === 0, detail: crdProblems.join('; ') },
+    ...Object.keys(MIGRATIONS).flatMap(migratedExampleResults),
+    { id: 'crd:v1alpha3,v1alpha4,v1alpha5', file: 'schema/crd', section: '3.10', expect: 'fresh', ok: crdProblems.length === 0, detail: crdProblems.join('; ') },
   ];
   const failed = results.filter(r => !r.ok);
   if (json) {
@@ -224,8 +230,8 @@ function runSuite({ json }) {
   return failed.length === 0 ? 0 : 1;
 }
 
-/** Print the v1alpha4 form of every manifest in a v1alpha1, v1alpha2 or v1alpha3 file; review notes go to stderr. */
-function migrateFile(file) {
+/** Print the `target` form of every manifest in a file of an older version; review notes go to stderr. */
+function migrateFile(file, target) {
   const text = fs.readFileSync(file, 'utf8');
   const header = text.match(/^(#[^\n]*\n)*/)[0];
   const loaded = loadManifests(text);
@@ -234,7 +240,7 @@ function migrateFile(file) {
     return 1;
   }
   const docs = loaded.map(({ value }) => {
-    const { document, notes } = migrateToV1alpha4(value);
+    const { document, notes } = MIGRATIONS[target](value);
     for (const n of notes) console.error(`${file}: ${n}`);
     if (document.spec.integrity) console.error(`${file}: spec.integrity.digest must be recomputed (spec 9.1)`);
     return stringify(document, { lineWidth: 0 });
@@ -261,7 +267,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
     process.exit(bad ? 1 : 0);
   }
-  if (cmd === 'migrate' && o._.length === 1) process.exit(migrateFile(o._[0]));
-  console.error('usage: awp-check.mjs check [--profiles a,b] [--verify-digest] [--json] <file...> | run [--json] | migrate <file>');
+  if (cmd === 'migrate' && o._.length === 1) process.exit(migrateFile(o._[0], o.to));
+  console.error('usage: awp-check.mjs check [--profiles a,b] [--verify-digest] [--json] <file...> | run [--json] | migrate [--to <version>] <file>');
   process.exit(2);
 }
