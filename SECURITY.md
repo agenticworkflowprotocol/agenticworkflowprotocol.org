@@ -31,5 +31,7 @@ Out of scope:
 
 ## Supported versions
 
-Until `v1`, the current draft API version (`v1alpha4`) receives fixes. Older drafts that are still
-supported (`v1alpha1`, `v1alpha2`, `v1alpha3`) receive errata for security issues; they get no new features.
+The stable API version `v1` (decision D26) receives fixes. A fix to `v1` is backwards-compatible;
+a security issue that can only be fixed incompatibly is documented and fixed in a later major API
+version. The alpha versions (`v1alpha1` to `v1alpha5`) stay published and are not
+changed any more; a security issue in one of them is documented, and the fix is in `v1`.

@@ -4,8 +4,10 @@ See README for other guidelines.
 
 ## New API versions
 
-Applies whenever a new API version (`v1alpha4`, `v1beta1`, ...) is added, and whenever an existing
-version becomes the current draft (as `v1alpha3` did with decision D22 and `v1alpha4` with D24). A version is only done
+Applies whenever a new API version (`v1alpha5`, `v1`, `v2alpha1`, ...) is added, and whenever a
+version becomes the current version (as `v1alpha3` did with decision D22, `v1alpha4` with D24 and
+`v1` with D26). Since D26 the current version is `v1`, which is stable: a change to it must be
+backwards-compatible, and the alpha versions are not changed any more. A version is only done
 when the specification, the reference validator and the editor support it together.
 
 **1. Older versions stay backwards compatible.** A new version is added next to the older ones; it
@@ -40,11 +42,11 @@ git clone https://github.com/agenticworkflowprotocol/awp-editor ../awp-editor
   `vendor/` by hand; review the diff; a new module under `conformance/` must be listed in `SOURCES`
   of that script), add the schema import in `src/browser.js`, the export
   `./schema/<version>.json` in `package.json`, the type in `types/index.d.ts` and tests that run its
-  conformance suite. If it becomes the current draft, also set `API_VERSION`, the default `schema`
+  conformance suite. If it becomes the current version, also set `API_VERSION`, the default `schema`
   (`src/index.js`, `src/browser.js`, `./schema.json`) and the starter manifest in `site/app.js`.
 - `awp-editor`: render the new fields (`src/model/`, `src/ui/`), add the version where the model
   distinguishes layouts (for example `KRM_VERSIONS` in `src/model/index.js`), add its examples to
-  `EXAMPLE_SETS` in `scripts/build.mjs` and tests in `test/`. If it becomes the current draft, it
+  `EXAMPLE_SETS` in `scripts/build.mjs` and tests in `test/`. If it becomes the current version, it
   is the example set at `examples/` and the starter in `site/app.js`; older sets move to
   `examples/<version>/`.
 - Both: update `README.md`, add a CHANGELOG section and bump `version` in `package.json` (a changed
@@ -53,7 +55,7 @@ git clone https://github.com/agenticworkflowprotocol/awp-editor ../awp-editor
   without an explicit request.
 - In this repository: the website (banners in `site/scripts/sync-content.mjs`, sidebar and version
   selector, `specification/versioning.md`), `spec/README.md`, the README and the Quickstart name
-  the current draft, and `npm run check:examples` passes in `site/`.
+  the current version, and `npm run check:examples` passes in `site/`.
 
 ## Code quality and maintainability
 

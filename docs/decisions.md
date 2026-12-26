@@ -2,11 +2,13 @@
 
 | | |
 | --- | --- |
-| **Status** | Record of the project owner's decisions. D1 and D2 change how this repository works. All other decisions set the direction of AEPs that are still in `Draft` or `Review`; they do not accept any AEP and do not change `v1alpha1`, except D19, which accepts AEP-0022 and starts the `v1alpha2` draft, D20, which adds the `v1alpha3` draft and fixes the `v1alpha1` approval step schema, D22, which accepts AEPs 0015 to 0020 and makes `v1alpha3` the current draft, D23, which accepts AEPs 0001 and 0028 and adds the `v1alpha4` draft, and D24, which makes `v1alpha4` the current draft. D21 refines D17. |
-| **Decided** | 2026-10-10 (D1-D12, D16), 2026-11-18 (D17, D18), 2026-11-19 (D19, D20), 2026-11-22 (D21), 2026-11-25 (D22) and 2026-11-27 (D23, D24) by the project lead |
+| **Status** | Record of the project owner's decisions. D1 and D2 change how this repository works. All other decisions set the direction of AEPs that are still in `Draft` or `Review`; they do not accept any AEP and do not change `v1alpha1`, except D19, which accepts AEP-0022 and starts the `v1alpha2` draft, D20, which adds the `v1alpha3` draft and fixes the `v1alpha1` approval step schema, D22, which accepts AEPs 0015 to 0020 and makes `v1alpha3` the current draft, D23, which accepts AEPs 0001 and 0028 and adds the `v1alpha4` draft, D24, which makes `v1alpha4` the current draft, D25, which accepts AEPs 0003 (in part), 0012, 0029, 0030, 0032 and 0033 and adds the `v1alpha5` draft, and D26, which publishes `v1` as the stable API version with the content of `v1alpha5`. D21 refines D17. |
+| **Decided** | 2026-10-10 (D1-D12, D16), 2026-11-18 (D17, D18), 2026-11-19 (D19, D20), 2026-11-22 (D21), 2026-11-25 (D22), 2026-11-27 (D23, D24) and 2026-12-26 (D25, D26) by the project lead |
 | **Related** | [AEP process](aep-process.md), [extension prefix list](registry/extension-prefixes.md), [GOVERNANCE.md](../GOVERNANCE.md) |
 
-> Context. AWP is alpha. The owner allows the schema to change where implementation practice shows
+> Context. The decisions up to D25 were taken while AWP was alpha; since
+> [D26](#d26-v1-is-the-stable-api-version) `v1` is the stable API version and changes only
+> backwards-compatibly. During alpha the owner allowed the schema to change where implementation practice shows
 > a gap, and fields that are missing to be added. This does not shortcut the AEP process: every
 > change still goes through an AEP and is reviewed as described in D16. No implementation has
 > special rights over AWP.
@@ -19,7 +21,7 @@
 ## Contents
 
 1. [Decisions](#1-decisions)
-2. [Resulting scope of `v1alpha2`](#2-resulting-scope-of-v1alpha2)
+2. [Resulting scope of `v1alpha2`](#2-resulting-scope-of-v1alpha2) (and of the later versions up to `v1`)
 3. [Conflicts and how they are resolved](#3-conflicts-and-how-they-are-resolved)
 
 ## 1. Decisions
@@ -164,8 +166,9 @@ a single implementation and were removed from this log by D17.
   cannot be accepted by its author or by the project lead alone, also not during alpha. Each AEP
   lists the reviewer roles it needs in its header. Until reviews exist, every AEP stays in
   `Review`.
-- **Exceptions**: D19 (AEP-0022), D22 (AEPs 0015 to 0020) and D23 (AEPs 0001 and 0028), each
-  limited to the AEPs it names.
+- **Exceptions**: D19 (AEP-0022), D22 (AEPs 0015 to 0020), D23 (AEPs 0001 and 0028) and D25
+  (AEPs 0003 in part, 0012, 0029, 0030, 0032 and 0033), each limited to the AEPs it names. D26
+  publishes `v1` without the review of the AEPs applied by D25 having happened.
 - **Applied in**: `docs/aep-process.md`, `aep/0000-template.md`, `aep/0001` to `aep/0011`.
 
 ### D17. The repository is implementation-neutral
@@ -394,12 +397,72 @@ a single implementation and were removed from this log by D17.
   to `v1alpha5` (`--to v1alpha4` keeps the former target); the conversion of the policy syntax, the
   durations and the retention is mechanical, pins for the `security` profile are reported as notes.
   The CRDs serve `v1alpha3` (storage), `v1alpha4` and `v1alpha5`; the CRD `models` serves
-  `v1alpha5` only. The validator and the editor support `v1alpha5` in the same change.
+  `v1alpha5` only. The validator and the editor support `v1alpha5` in the same change. Superseded
+  in part by [D26](#d26-v1-is-the-stable-api-version): since then `v1` is the current version, the
+  default target of `migrate` and the storage version of the CRDs.
 - **Applied in**: this log, `aep/0003`, `aep/0008`, `aep/0012`, `aep/0029` to `aep/0033`,
   `spec/v1alpha5/`, `schema/awp.v1alpha5.json`, `schema/crd/`, `schema/README.md`, `conformance/`
   (`v1alpha5/`, `handoff-schemas.mjs`, `models.mjs`, `policy-syntax.mjs`, `references.mjs`,
   `migrate-v1alpha5.mjs`), `spec/README.md`, `docs/aep-process.md` (5.1 rule 1),
   `docs/runtime-feedback.md`, `GOVERNANCE.md`, `site/`.
+
+### D26. `v1` is the stable API version
+
+- **Question**: since D25, `v1alpha5` exists as text, schema, CRD and conformance suite, and
+  `v1alpha4` is the current draft. Tools and integrations (the validator, the editor, third-party
+  integrations) need a fixed `apiVersion` to build on, and an alpha label keeps them from doing
+  so: an alpha version may be replaced by an incompatible one at any time (aep-process 6.1).
+  Continue the alpha line, start a beta, or publish a stable version?
+- **Decision**: on 2026-12-26 the project lead decided to publish `v1` with the content of
+  `v1alpha5` and to make it the current version. Only `apiVersion` differs
+  (`awp.agenticworkflowprotocol.org/v1`). This is an exception to the promotion criteria of
+  [aep-process section 6.1](aep-process.md#61-api-versions), rules 3 and 4. None of the following
+  has happened:
+  - a beta phase (`v1beta1`);
+  - six months without an incompatible change (`v1alpha5` changed the policy syntax and the
+    durations incompatibly on the same day);
+  - two independent implementations with published conformance statements, for any profile;
+  - a runtime conformance test suite for every profile (the suite tests validators and manifest
+    rules only);
+  - the external review of the AEPs applied by D25 (the exception to D16 recorded there);
+  - a Final Comment Period on the promotion.
+
+  The reason the lead gives is the one in the question: a fixed `apiVersion` for tools and
+  integrations. The lead accepts that the format is fixed before it has been implemented and
+  reviewed by a second party. The 5-day public discussion period of GOVERNANCE.md did not take
+  place either: the decision was taken like D23 to D25, which used the alpha waiver, although
+  `v1` ends the phase that waiver is written for. The exception is limited to this promotion;
+  rules 3 and 4 stand for every later promotion (for example of a `v2` line).
+- **Consequence**:
+  - From now on `v1` changes only backwards-compatibly (aep-process 6.1 rules 1, 2 and 6): new
+    optional fields, new enumeration values that older runtimes reject (fail closed),
+    clarifications; a deprecated field stays valid. An incompatible change needs `v2alpha1`.
+  - Review findings on `v1`, including those of the outstanding reviews, are handled as errata or
+    clarifications if they are compatible. A finding that needs an incompatible change goes to
+    `v2`; it cannot be fixed in `v1`.
+  - The alpha versions `v1alpha1` to `v1alpha5` stay published unchanged and get no further
+    changes. New work and AEPs that are not applied target `v1` if they are compatible additions
+    and `v2alpha1` otherwise; each such AEP states which (section 2).
+  - `awp-check.mjs migrate` converts every alpha version to `v1` (from `v1alpha5` only
+    `apiVersion` changes; `--to v1alpha4` and `--to v1alpha5` keep the former targets). The CRDs
+    serve `v1alpha3`, `v1alpha4`, `v1alpha5` and `v1`, with `v1` as the storage version.
+  - AEPs 0001, 0003 (the applied part), 0012, 0015 to 0020, 0022, 0028, 0029, 0030, 0032 and 0033
+    are part of a stable API version; the status of the AEPs applied by D25 is `Final` (aep-process
+    section 4).
+  - The rules for a conformance mark stay as they are (aep-process section 7): a mark still needs
+    published conformance statements and a runtime test suite, and none exists.
+  - "Stable" is a promise about the format, not a claim of adoption. No implementation is
+    conformant to `v1` at the time of writing, and no third party has stated that it implements
+    AWP.
+  - The criteria that were not met remain goals and are tracked: independent implementations
+    with published conformance statements, a runtime conformance test suite per profile, and the
+    external review of the AEPs in `v1`. Meeting them later does not change `v1`; it is reported
+    in the changelog and on the website.
+- **Applied in**: this log, `spec/v1/`, `schema/awp.v1.json`, `schema/crd/`, `schema/README.md`,
+  `conformance/` (`v1/`, `migrate`), `spec/README.md`, the status notes of `spec/v1alpha1/` to
+  `spec/v1alpha5/`, `docs/aep-process.md` (6.1, 6.2), `GOVERNANCE.md`, `SECURITY.md` (supported
+  versions), `docs/cli.md`, `docs/site-plan.md`, `aep/0003`, `aep/0012`, `aep/0029`, `aep/0030`,
+  `aep/0032`, `aep/0033`, `README.md`, `AGENTS.md`, `CHANGELOG.md`, `site/`.
 
 ## 2. Resulting scope of `v1alpha2`
 
@@ -407,12 +470,16 @@ Amended by D22: the AEPs that targeted `v1alpha2` and are not accepted target `v
 current draft. `v1alpha2` keeps what it has (`v1alpha1` plus AEP-0022) and only gets errata.
 Amended by D24: the AEPs that targeted `v1alpha3` and are not accepted target `v1alpha4`, the
 current draft. `v1alpha3` keeps what it has and only gets errata.
+Amended by D26: `v1` has the content of `v1alpha5`, so every AEP that is in `v1alpha5` is in `v1`.
+AEPs that are not applied keep the target named below as the record of what they were written
+against; none of them can change an alpha version any more. When one is taken up again, it
+targets `v1` if it is a backwards-compatible addition and `v2alpha1` otherwise.
 
 | AEP | Title | Target | Reason |
 | --- | --- | --- | --- |
-| 0001 | Conditional steps (`when`) | `v1alpha4`, accepted and in the draft (`v1alpha2` until D22, `v1alpha3` until D23) | D5, D6, D22, D23 |
+| 0001 | Conditional steps (`when`) | `v1alpha4`, accepted and in the draft (`v1alpha2` until D22, `v1alpha3` until D23); also in `v1alpha5` and `v1` | D5, D6, D22, D23 |
 | 0002 | Argument constraints, call limits, no prefix wildcards | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D4, D22, D24 |
-| 0003 | Typed handoffs | `v1alpha5`, accepted in part and in the draft (output schemas, `spec.schemas`, typing; not the step field `input`) | scope decision of 2026-10-10, D22, D24, D25 |
+| 0003 | Typed handoffs | `v1alpha5` and `v1`, accepted in part and in both (output schemas, `spec.schemas`, typing; not the step field `input`) | scope decision of 2026-10-10, D22, D24, D25, D26 |
 | 0004 | Event references | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D7, D22, D24 |
 | 0005 | Kind `Prompt` | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D8, D22, D24 |
 | 0006 | Kind `Playbook` | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D8, D22, D24 |
@@ -421,24 +488,24 @@ current draft. `v1alpha3` keeps what it has and only gets errata.
 | 0009 | Audit payload levels, mandatory `contentRetention` | `v1alpha4` (`v1alpha3` until D24) | D11, D24 |
 | 0010 | Digest canonicalisation | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | scope decision of 2026-10-10, D22, D24 |
 | 0011 | Required extensions | `v1alpha4` (`v1alpha2` until D22, `v1alpha3` until D24) | D3, D22, D24 |
-| 0012 | Tool steps | `v1alpha5`, accepted and in the draft | D18, D22, D24, D25 |
+| 0012 | Tool steps | `v1alpha5` and `v1`, accepted and in both | D18, D22, D24, D25, D26 |
 | 0013 | Runtime clarifications | proposed for `v1alpha4`, not yet in scope | D18, D22, D24 |
 | 0014 | Input examples and object schemas | proposed for `v1alpha4`, not yet in scope | D18, D22, D24 |
-| 0022 | Step iteration (`forEach`) | `v1alpha2`, in the draft since 2026-11-19; also in `v1alpha3` | D19, D20 |
-| 0015-0020 | Kubernetes resource model, schedule semantics, human input, step outputs, `WorkflowRun`, execution pinning | `v1alpha3`, accepted and in the draft | D20, D22 |
+| 0022 | Step iteration (`forEach`) | `v1alpha2`, in the draft since 2026-11-19; also in `v1alpha3` and later, including `v1` | D19, D20 |
+| 0015-0020 | Kubernetes resource model, schedule semantics, human input, step outputs, `WorkflowRun`, execution pinning | `v1alpha3`, accepted and in the draft; also in `v1alpha4`, `v1alpha5` and `v1` | D20, D22 |
 | 0021 | Extension model (concept) | proposed for `v1alpha4`, not applied | D20, D22, D24 |
 | 0023-0027 | Step isolation, event triggers, state, interactive execution, agent engine | proposed for `v1alpha4`, not applied | D18, D24 |
-| 0028 | Workflow steps (`type: workflow`) | `v1alpha4`, accepted and in the draft | D23 |
-| 0029-0030 | References by name, kind `Model` | `v1alpha5`, accepted and in the draft; 0030 revisits D10 | D18, D21, D25 |
+| 0028 | Workflow steps (`type: workflow`) | `v1alpha4`, accepted and in the draft; also in `v1alpha5` and `v1` | D23 |
+| 0029-0030 | References by name, kind `Model` | `v1alpha5` and `v1`, accepted and in both; 0030 revisits D10 | D18, D21, D25, D26 |
 | 0031 | Kind `McpServer` | proposed, not applied (after AEP-0007) | D18, D21, D25 |
-| 0032-0033 | Policy syntax, durations | `v1alpha5`, accepted and in the draft | D18, D21, D25 |
+| 0032-0033 | Policy syntax, durations | `v1alpha5` and `v1`, accepted and in both | D18, D21, D25, D26 |
 
 Since D19 `v1alpha2` exists as a draft, since D22 `v1alpha3` was the current draft. Since D23
-`v1alpha4` (`v1alpha3` plus AEPs 0001 and 0028) exists, since D24 it is the current draft. Since D25
-`v1alpha5` exists as the next draft. `v1alpha4` is
-completed (no longer a draft) when every AEP in its scope is `Accepted` and written into it, or
-explicitly moved to a later version by an amendment to this table (an AEP that does not find a
-reviewer must not block the others).
+`v1alpha4` (`v1alpha3` plus AEPs 0001 and 0028) exists, since D24 it was the current draft. Since D25
+`v1alpha5` exists. Since D26 `v1` (the content of `v1alpha5`) is the stable and current version,
+and the alpha versions get no further changes. The earlier rule that `v1alpha4` is completed when
+every AEP in its scope is `Accepted` and written into it no longer applies: the AEPs in its scope
+that are not applied are open proposals without a version they block.
 
 ## 3. Conflicts and how they are resolved
 
@@ -448,7 +515,8 @@ D1 and D2 change how decisions are made. The process in force before (GOVERNANCE
 least 5 working days of public discussion for substantive changes. Resolution: the owner waived
 the 5-day period for that change (alpha, no third party depends on the schema yet; recorded under
 the "Alpha waiver" in GOVERNANCE.md). No AEP changes status beyond `Review` until the external
-review (D16) has happened, except the AEPs named by the recorded lead decisions D19, D22 and D23.
+review (D16) has happened, except the AEPs named by the recorded lead decisions D19, D22, D23 and
+D25.
 
 ### C2. A larger `v1alpha2` depends on more reviews
 
@@ -473,8 +541,8 @@ explicitly when the author does not choose one. Runtimes never assume a retentio
 AEPs could in principle be accepted by the project lead during alpha. D16 requires an external
 reviewer, and aep-process requires a Final Comment Period of at least 10 working days. Resolution:
 no self-acceptance; AEPs are in `Review` and record the needed reviewer roles. Recorded exceptions:
-D19 (AEP-0022), D22 (AEPs 0015 to 0020) and D23 (AEPs 0001 and 0028). Each names the AEPs it
-covers; it is no general rule.
+D19 (AEP-0022), D22 (AEPs 0015 to 0020), D23 (AEPs 0001 and 0028) and D25 (AEPs 0003 in part,
+0012, 0029, 0030, 0032 and 0033). Each names the AEPs it covers; it is no general rule.
 
 ### C7. MCP terms are external reference data
 
@@ -482,3 +550,12 @@ D9 asks to align names with the MCP specification, which is maintained elsewhere
 revision. Resolution: AEP-0007 names the MCP revision its terms were checked against, copies no
 normative MCP text, and treats a later MCP revision as a reason for an erratum or a new AEP, never
 as an automatic change.
+
+### C8. A stable version before the promotion criteria are met
+
+aep-process 6.1 requires a beta phase, independent implementations, a runtime test suite and an
+FCP before `v1`; D26 publishes `v1` without them. Resolution: D26 is recorded as an exception
+limited to this promotion, the criteria that were not met are listed there and stay goals, and
+the compatibility rules of `v1` (aep-process 6.1 rules 1, 2 and 6) apply in full from the
+publication. The cost is stated in D26: an error in `v1` that needs an incompatible fix can only
+be fixed in `v2`.

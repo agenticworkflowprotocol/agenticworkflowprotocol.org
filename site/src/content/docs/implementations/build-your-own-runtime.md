@@ -1,12 +1,10 @@
 ---
 title: "Build your own AWP runtime"
 description: "A starting path for implementers."
-banner:
-  content: "Draft - v1alpha4, the current draft. Fields and semantics may change before v1beta1."
 ---
 
-1. Read the [specification](/specification/v1alpha4/#1-introduction) and the [glossary](/specification/v1alpha4/glossary/).
-2. Validate manifests with the [JSON Schema](/schema/awp.v1alpha4.json) and implement the semantic rules listed in the [schema README](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/schema/README.md).
+1. Read the [specification](/specification/v1/#1-introduction) and the [glossary](/specification/v1/glossary/).
+2. Validate manifests with the [JSON Schema](/schema/awp.v1.json) and implement the semantic rules listed in the [schema README](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/schema/README.md).
 3. Run the [conformance suite](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/tree/main/conformance): valid manifests must be accepted, invalid ones rejected with the expected diagnostic.
 4. Start with the `core` profile, then add `governance`, `audit`, `security`, `mcp`, `a2a` and `interaction` as needed.
 5. Publish a conformance statement with the profiles you meet and the optional features you do not support.
@@ -27,7 +25,7 @@ Lessons from runtimes built against `v1alpha1`. They are informative; where the 
 - **Approvals can come from the runtime.** If your tool catalog classifies tools as read or write, requiring approval for every write action is stricter than the manifest and allowed. A rejection should end the dependent work, and open approvals of a finished execution must be closed (AEP-0013, item 3; [AEP-0007](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/aep/0007-mcp-connection-catalog.md) for access classes).
 - **Budgets measured after the call.** `maxTokens` and `maxCostUsd` are known only after an invocation; deny the next call once usage reached the limit, and never count unknown cost as zero (AEP-0013, item 1).
 - **Validate inputs before the start.** Check type, pattern, enum and required inputs, apply `default` values, and reject with all problems at once (spec 5.3). Example values for test runs belong in a separate field, not in `default` ([AEP-0014](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/aep/0014-input-examples-and-schemas.md)).
-- **Steps without a model.** If you need a step that calls one tool with fixed arguments, use an extension field on the step until [AEP-0012](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/aep/0012-tool-steps.md) (tool steps) is available, and treat it as critical: a runtime that ignores it would run an agent step without a task.
+- **Steps without a model.** A step that calls one tool with declared arguments is a tool step (`type: tool`, [spec 5.6.7](/specification/v1/#567-tool-steps)). Runtimes built against `v1alpha4` or older used an extension field for it; `v1` makes that unnecessary.
 - **Name extensions well.** One prefix, lowerCamelCase field names, each field on the object it modifies, documented as safe to ignore or critical ([extension prefix list](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/docs/registry/extension-prefixes.md)).
 - **Count tool errors as errors.** An MCP result with `isError: true` is a failed action, also when the model summarises it as text. Authentication errors should end the step without retries.
 - **Use the agreed wording.** Until the conformance suite passes against your validator and real exports in public CI, describe the runtime as "built to the AWP schema, conformance in progress (alpha)".

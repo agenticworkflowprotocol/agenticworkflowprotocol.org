@@ -4,7 +4,7 @@ import Default from '@astrojs/starlight/components/SiteTitle.astro';
 
 <div class="awp-title">
   <Default><slot /></Default>
-  <span class="awp-version" title="API version v1alpha4, draft status">v1alpha4 <span class="draft">(draft)</span></span>
+  <span class="awp-version" title="API version v1, stable">v1</span>
 </div>
 
 <style>
@@ -23,10 +23,5 @@ import Default from '@astrojs/starlight/components/SiteTitle.astro';
     color: var(--sl-color-gray-2);
     white-space: nowrap;
     background: var(--sl-color-bg-sidebar);
-  }
-  @media (max-width: 22rem) {
-    .draft {
-      display: none;
-    }
   }
 </style>

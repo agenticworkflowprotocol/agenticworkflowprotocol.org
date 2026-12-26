@@ -2,27 +2,27 @@
 title: "Migrating to v1alpha3"
 description: "What changes for manifest authors from v1alpha1 and v1alpha2 to the v1alpha3 draft, with before and after examples and the reason for each change."
 banner:
-  content: "Draft - v1alpha3, errata only. The current draft is v1alpha4: see Migrating to v1alpha4."
+  content: "Alpha - v1alpha3, superseded by v1, the stable version. To convert to v1 see Migrating to v1."
 ---
 `v1alpha3` aligns the document model with Kubernetes, so that a manifest can be stored unchanged as a
 custom resource and still be used without Kubernetes ([AEP-0015](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/aep/0015-kubernetes-resource-model.md)).
 It also adds step outputs, schedule semantics, human input, `WorkflowRun` and execution pinning.
 This page is informative; the normative change lists are [spec 14.1](/specification/v1alpha3/#141-changes-from-v1alpha1)
 and [spec 14.2](/specification/v1alpha3/#142-changes-from-v1alpha2). For the new parts see
-[v1alpha3: how it fits together](/specification/v1alpha3-guide/). The current draft is `v1alpha4`;
-`migrate` converts to it directly, and the changes on this page apply in the same way, see
-[Migrating to v1alpha4](/specification/migrating-to-v1alpha4/).
+[v1alpha3: how it fits together](/specification/v1alpha3-guide/). The current version is `v1`, which
+is stable; `migrate` converts to it directly, and the changes on this page apply in the same way, see
+[Migrating to v1](/specification/migrating-to-v1/).
 
 ## Convert
 
 Most document model changes are mechanical. The reference checker converts `v1alpha1` and
-`v1alpha2` manifests and prints the result; always run `check` on it, because some changes need
+`v1alpha2` manifests (to `v1` by default, which includes the changes of this page) and prints the result; always run `check` on it, because some changes need
 the author ([see below](#what-the-converter-cannot-do-for-you)):
 
 ```sh
 npm ci
-node conformance/awp-check.mjs migrate my.workflow.yaml > my.workflow.v1alpha3.yaml
-node conformance/awp-check.mjs check --profiles core,governance my.workflow.v1alpha3.yaml
+node conformance/awp-check.mjs migrate my.workflow.yaml > my.workflow.v1.yaml
+node conformance/awp-check.mjs check --profiles core,governance my.workflow.v1.yaml
 ```
 
 Then review the [changes the converter cannot do](#what-the-converter-cannot-do-for-you) below.

@@ -1,11 +1,12 @@
 ---
 title: "v1alpha4: what's new"
-description: "Informative overview of the v1alpha4 draft: conditional steps (when) and workflow steps (type: workflow) on top of v1alpha3, with a worked example and checklists."
+description: "Informative overview of v1alpha4, an alpha version superseded by v1: conditional steps (when) and workflow steps (type: workflow) on top of v1alpha3, with a worked example and checklists."
 banner:
-  content: "Draft - v1alpha4, the current draft. Fields and semantics may change before v1beta1."
+  content: "Alpha - v1alpha4, superseded by v1, the stable version. Conditions and workflow steps are part of v1; see v1: what's new."
 ---
-This page explains what [v1alpha4](/specification/v1alpha4/), the current draft (decision D24), adds
-to `v1alpha3`. It is informative: it adds no requirement, and where it differs from the specification,
+This page explains what [v1alpha4](/specification/v1alpha4/), the current draft from decision D24 to D26, adds
+to `v1alpha3`. Both additions are part of `v1`, the stable version; what `v1` adds on top is on
+[v1: what's new](/specification/v1-whats-new/), and the examples on this page are `v1alpha4` manifests. It is informative: it adds no requirement, and where it differs from the specification,
 the specification decides. Everything else is the model of `v1alpha3`, explained in
 [v1alpha3: how it fits together](/specification/v1alpha3-guide/). Coming from an older version? See
 [Migrating to v1alpha4](/specification/migrating-to-v1alpha4/).
@@ -166,6 +167,6 @@ spec:
 
 ## Proposed on top of v1alpha4
 
-The open AEPs that targeted `v1alpha3` now target `v1alpha4` (decision D24); none of them is applied
-to its text, schema or conformance suite, and their fields are rejected by the checker until they
-are. The full list with status and target versions is in the [specification overview](/specification/).
+The open AEPs that targeted `v1alpha3` targeted `v1alpha4` from decision D24 on; none of them is applied
+to its text, schema or conformance suite, and no alpha version changes any more (decision D26).
+Their fields are rejected by the checker. The full list with status and target versions is in the [specification overview](/specification/).

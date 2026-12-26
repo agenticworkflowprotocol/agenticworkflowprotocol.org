@@ -11,12 +11,14 @@
 
 > MCP connects agents to tools. A2A connects agents to agents. AWP defines how agents work.
 
-> **Status: draft / alpha.** The current draft is `v1alpha4` (decision D24): `v1alpha3` plus
-> conditional steps (`when`) and workflow steps (`type: workflow`). `v1alpha3` is `v1alpha2`
-> (`v1alpha1` plus step iteration, `forEach`) aligned with the Kubernetes resource model, with step
-> outputs, schedule semantics, human input, `WorkflowRun` and execution pinning. `v1alpha1`,
-> `v1alpha2` and `v1alpha3` stay supported. All are working drafts: fields, semantics and conformance profiles may
-> change incompatibly before `v1`. Do not rely on them for production interoperability yet.
+> **Status: `v1` is the stable API version** ([decision D26](docs/decisions.md#d26-v1-is-the-stable-api-version)).
+> It has the content of `v1alpha5`, and from now on it changes only backwards-compatibly; an
+> incompatible change needs a new major version (`v2alpha1`). The alpha versions `v1alpha1` to
+> `v1alpha5` stay published unchanged, and `awp-check.mjs migrate` converts their manifests to `v1`.
+> The project lead published `v1` directly from the alpha line: without a beta phase, and before
+> independent implementations, a runtime conformance test suite or an external review exist.
+> "Stable" is a promise about the format, not a statement about adoption: no implementation has
+> published a conformance statement yet.
 
 ## What AWP is
 
@@ -44,7 +46,7 @@ execution of agent code on Kubernetes), without depending on them.
 A minimal manifest:
 
 ```yaml
-apiVersion: awp.agenticworkflowprotocol.org/v1alpha4
+apiVersion: awp.agenticworkflowprotocol.org/v1
 kind: Workflow
 metadata:
   name: vulnerability-fixer

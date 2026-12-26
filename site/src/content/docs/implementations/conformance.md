@@ -1,8 +1,6 @@
 ---
 title: "Conformance"
 description: "Profiles and conformance statements."
-banner:
-  content: "Draft - v1alpha4, the current draft. Fields and semantics may change before v1beta1."
 ---
 
 | Profile | Depends on | Covers |
@@ -23,7 +21,7 @@ implementation:
   version: 0.4.0
   url: https://runtime.example.org
 conformance:
-  awp: v1alpha4
+  awp: v1
   profiles:
     - core
     - governance
@@ -37,9 +35,9 @@ conformance:
 
 `limits` states output limits above the minimums of the specification, and `executionObjects` states that executions are exposed as `WorkflowRun` objects.
 
-The conformance suite in the repository tests validators and manifest rules. Until a public runtime test suite exists, conformance statements are self-declarations. No implementation is conformant to `v1alpha4` today.
+The conformance suite in the repository tests validators and manifest rules. Until a public runtime test suite exists, conformance statements are self-declarations. No implementation has published a conformance statement for `v1` so far. `v1` is stable as a format ([Versioning](/specification/versioning/)); that says nothing about who implements it.
 
-Normative text: [Conformance](/specification/v1alpha4/#11-conformance).
+Normative text: [Conformance](/specification/v1/#11-conformance).
 
 :::note[Compliance]
 AWP provides machine-readable governance primitives that can help organizations implement and enforce their own compliance requirements. Compliance depends on the implementation, organizational controls and applicable regulatory requirements.

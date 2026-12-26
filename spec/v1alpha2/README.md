@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **API version** | `awp.agenticworkflowprotocol.org/v1alpha2` |
-| **Status** | **Draft / alpha.** Not stable. |
+| **Status** | **Alpha, superseded.** The stable version is [`v1`](../v1/README.md) (decision [D26](../../docs/decisions.md#d26-v1-is-the-stable-api-version)); this alpha version stays published unchanged. |
 | **Date** | 2026-11-19 |
 | **Changes** | [Changes from v1alpha1](#141-changes-from-v1alpha1) |
 | **License** | Text: [CC BY 4.0](../../LICENSE-SPEC). Examples, schemas and code: [Apache-2.0](../../LICENSE) |
