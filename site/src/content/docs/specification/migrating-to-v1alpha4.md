@@ -1,9 +1,11 @@
 ---
 title: "Migrating to v1alpha4"
-description: "How to move manifests of v1alpha3, v1alpha2 and v1alpha1 to the v1alpha4 draft: from v1alpha3 only apiVersion changes; older versions convert as for v1alpha3."
+description: "How to move manifests of v1alpha3, v1alpha2 and v1alpha1 to v1alpha4, an alpha version superseded by v1: from v1alpha3 only apiVersion changes; older versions convert as for v1alpha3."
 banner:
-  content: "Draft - v1alpha4, the current draft. Fields and semantics may change before v1beta1."
+  content: "Alpha - v1alpha4, superseded by v1, the stable version. To convert to v1 see Migrating to v1."
 ---
+`v1alpha4` is superseded by `v1`, the stable version; to convert a manifest to `v1`, see
+[Migrating to v1](/specification/migrating-to-v1/). This page stays for those who need `v1alpha4`.
 `v1alpha4` is `v1alpha3` plus conditional steps (`when`) and workflow steps (`type: workflow`), see
 [v1alpha4: what's new](/specification/v1alpha4-whats-new/). This page is informative; the normative
 change lists are [spec 14.1](/specification/v1alpha4/#141-changes-from-v1alpha1),
@@ -12,12 +14,12 @@ change lists are [spec 14.1](/specification/v1alpha4/#141-changes-from-v1alpha1)
 
 ## Convert
 
-The reference checker converts `v1alpha1`, `v1alpha2` and `v1alpha3` manifests to `v1alpha4` and
-prints the result; always run `check` on it:
+The reference checker converts `v1alpha1`, `v1alpha2` and `v1alpha3` manifests to `v1alpha4` with
+`--to v1alpha4` (the default target is `v1`) and prints the result; always run `check` on it:
 
 ```sh
 npm ci
-node conformance/awp-check.mjs migrate my.workflow.yaml > my.workflow.v1alpha4.yaml
+node conformance/awp-check.mjs migrate --to v1alpha4 my.workflow.yaml > my.workflow.v1alpha4.yaml
 node conformance/awp-check.mjs check --profiles core,governance my.workflow.v1alpha4.yaml
 ```
 
@@ -88,8 +90,8 @@ Three things to check after converting:
 - **Runtime support.** A runtime has to support `v1alpha4` to run the converted manifest. A runtime
   that does not support workflow steps rejects manifests with `type: workflow` (fail closed); a
   converted manifest has none until you add one.
-- **Kubernetes.** The CRDs serve `v1alpha3` (storage version) and `v1alpha4`; objects of both
-  versions can live in the same cluster ([spec 3.10](/specification/v1alpha4/#310-object-stores-and-kubernetes)).
+- **Kubernetes.** The CRDs serve `v1alpha3`, `v1alpha4`, `v1alpha5` and `v1` (storage version); objects of
+  `v1alpha3` and `v1alpha4` have the same form apart from the additions ([spec 3.10](/specification/v1alpha4/#310-object-stores-and-kubernetes)).
 
 The behaviour of a converted workflow does not change: without `when` and `type: workflow` the
 execution model of `v1alpha4` is the one of `v1alpha3`.

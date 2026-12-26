@@ -1,0 +1,23 @@
+---
+title: "Tool steps"
+description: "Annotated workflow in which a model never reaches the ticket system: two tool steps read and write, an agent without tools rewrites the data, and schemas define what the steps hand over."
+---
+
+import { Code } from '@astrojs/starlight/components';
+import example from '../../../generated/examples/ticket-optimizer.workflow.yaml?raw';
+
+
+<Code code={example} lang="yaml" title="ticket-optimizer.workflow.yaml" />
+
+## Walkthrough
+
+- **`spec.mcpServers` and `spec.secrets`**: the ticket server and its token, referenced by `secretRef`. Only the server may use the secret (`scope`).
+- **`spec.agents`**: the agent `optimizer` has no `tools`. It cannot read or change tickets on its own, whatever the ticket text tells it to do.
+- **`spec.schemas`**: `Ticket` is what the read step must return, `TicketUpdate` is what the model must produce. Both are closed objects with length limits.
+- **`read`**: a tool step (`type: tool`). It calls `jira.getTicket` with the declared argument and invokes no model. Its result must satisfy `Ticket`.
+- **`optimize`**: an agent step. The ticket is rendered into the task as data; the output must satisfy `TicketUpdate`. With `onInvalid: retry` the model gets one further turn, then the step fails with reason `handoffInvalid`.
+- **`write`**: a second tool step. The ticket id comes from `read` through field access (`steps.read.outputs.ticket.id`), not from the model, and `fields` keeps the JSON type of the output. `argsSchema` is checked before the tool is called.
+- **`spec.permissions`**: default deny; the two actions of the tool steps are allowed for the workflow. A tool step is governed by the workflow's permissions and names no agent.
+- **`spec.budget`**: `maxToolCalls: 2` fits exactly the two tool steps.
+
+See [v1: what's new](/specification/v1-whats-new/), [Tool steps](/specification/v1/#567-tool-steps) and [Schemas](/specification/v1/#59-schemas).
