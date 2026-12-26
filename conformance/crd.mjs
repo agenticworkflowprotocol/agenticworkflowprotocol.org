@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Generates Kubernetes CustomResourceDefinitions from the AWP JSON Schemas (v1alpha3 spec 3.10).
 // One CRD per kind serves every version with the Kubernetes resource model (v1alpha3 and later);
-// v1alpha3 stays the storage version while it is the current draft. The versions differ only by
-// additions up to v1alpha4, so the API server converts between them by changing apiVersion
-// (strategy None). v1alpha5 changes the policy syntax and the durations: storing it next to older
-// objects needs a conversion webhook (v1alpha5 spec 3.10). A kind is served from the version that
+// the stable version v1 is the storage version. v1alpha5 and v1 have the same schema, so the API
+// server converts between them by changing apiVersion (strategy None). v1alpha3 and v1alpha4 use
+// another policy syntax and other durations: objects of these versions are converted with
+// `migrate` first, or by a conversion webhook (v1 spec 3.10). A kind is served from the version that
 // introduces it (`since`).
 //
 //   node conformance/crd.mjs write    writes schema/crd/<plural>.yaml
@@ -23,8 +23,8 @@ import { stringify } from 'yaml';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
-const VERSIONS = ['v1alpha3', 'v1alpha4', 'v1alpha5'];
-const STORAGE_VERSION = 'v1alpha3';
+const VERSIONS = ['v1alpha3', 'v1alpha4', 'v1alpha5', 'v1'];
+const STORAGE_VERSION = 'v1';
 const GROUP = 'awp.agenticworkflowprotocol.org';
 const OUT_DIR = path.join(root, 'schema', 'crd');
 

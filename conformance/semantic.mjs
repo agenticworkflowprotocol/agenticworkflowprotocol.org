@@ -33,9 +33,11 @@ const V1ALPHA3 = 'awp.agenticworkflowprotocol.org/v1alpha3';
 const V1ALPHA4 = 'awp.agenticworkflowprotocol.org/v1alpha4';
 // Versions with the Kubernetes resource model layout (governance fields in spec).
 const V1ALPHA5 = 'awp.agenticworkflowprotocol.org/v1alpha5';
-const KRM_VERSIONS = new Set([V1ALPHA3, V1ALPHA4, V1ALPHA5]);
+const V1 = 'awp.agenticworkflowprotocol.org/v1';
+const KRM_VERSIONS = new Set([V1ALPHA3, V1ALPHA4, V1ALPHA5, V1]);
 // Versions with tool steps, handoff schemas, references by name, kind Model and match expressions.
-const V1ALPHA5_RULES = new Set([V1ALPHA5]);
+// v1 has the content of v1alpha5 (decision D26).
+const V1ALPHA5_RULES = new Set([V1ALPHA5, V1]);
 const FIELD_KEY_RE = /^[a-zA-Z0-9_-]{1,63}$/;
 // The runtime provides exactly these outputs of a workflow step (v1alpha4 spec 5.6.6).
 const WORKFLOW_STEP_OUTPUTS = new Set(['executionId', 'status']);
