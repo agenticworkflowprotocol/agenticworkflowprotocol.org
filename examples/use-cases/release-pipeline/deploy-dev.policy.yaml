@@ -1,0 +1,40 @@
+# Environment policy, included by service-deploy.
+# Not expressible in v1: a policy included for one environment only. Every rule is scoped with
+# environment.name instead (runtime feedback G118).
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Policy
+metadata:
+  name: deploy-dev
+spec:
+  version: 1.1.0
+  description: Guardrails for executions in the dev environment.
+  owner:
+    team: platform-governance
+    contact: platform-governance@example.com
+  integrity:
+    digest: sha256:364b368192e62edc5682564500ce42163cb4729bc5a7d756ad94a51f48f92853
+  signature:
+    format: sigstore-bundle
+    ref: https://registry.example.com/awp/policies/deploy-dev/1.1.0.sigstore.json
+    identity: https://git.example.com/platform/awp-policies/.ci/sign.yml@refs/heads/main
+  rules:
+    - id: dev-internal-data-only
+      when:
+        - key: environment.name
+          operator: in
+          values: [dev]
+        - key: data.classification
+          operator: gt
+          values: [internal]
+      effect: deny
+      message: Data above internal must not be processed in dev.
+    - id: dev-no-external-communication
+      when:
+        - key: environment.name
+          operator: in
+          values: [dev]
+        - key: action
+          operator: in
+          values: [external.communication]
+      effect: deny
+      message: Dev executions do not talk to stakeholders.

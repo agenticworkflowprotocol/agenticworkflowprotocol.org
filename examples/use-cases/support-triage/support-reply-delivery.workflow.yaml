@@ -1,0 +1,275 @@
+# Delivery of one reply: translate it if needed (remote agent of the language services
+# department, A2A), send it once through the help desk API and update the ticket.
+# Started as a child execution by support-triage.workflow.yaml (workflow step, spec 5.6.6).
+# The only model involved is the remote translation agent; sending is a tool step.
+# Profiles used: core, governance, audit, security, a2a, http.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Workflow
+metadata:
+  name: support-reply-delivery
+  namespace: support
+spec:
+  version: 1.0.0
+  description: Translate a support reply if needed, send it once and update the ticket.
+  owner:
+    team: support-automation
+    contact: support-automation@example.com
+    dataOwner: dpo@example.com
+  classification: personal
+  purpose: Sending replies to customers.
+  risk:
+    level: medium
+    category:
+      - customer-communication
+  integrity:
+    digest: sha256:7c6c034d199b04be86ca50e579ac17d21d109e35be6d972ed38b64765c2fef5a
+  # Not expressible in v1: a workflow that is started by a workflow step only. Without triggers
+  # spec 5.2 allows manual starts only; whether a workflow step of a parent may start it, and
+  # which trigger its workflow.started records, is not stated (runtime feedback G101).
+  inputs:
+    - name: ticket_id
+      type: string
+      required: true
+      pattern: "^[A-Z]{2,5}-[0-9]{1,9}$"
+      classification: internal
+    - name: language
+      type: string
+      required: true
+      pattern: "^[a-z]{2}$"
+      classification: internal
+    - name: reply_text
+      type: string
+      required: true
+      classification: personal
+    - name: idempotency_key
+      type: string
+      required: true
+      pattern: "^[A-Za-z0-9_-]{8,80}$"
+      classification: internal
+      description: Execution id of the parent; the help desk ignores a second reply with the same key.
+  environment:
+    name: production
+  environments:
+    staging:
+      autonomy: unrestricted
+    production:
+      autonomy: controlled
+  budget:
+    maxCostUsd: 0.1
+    maxSteps: 6
+    maxDuration: 8m
+    resources:
+      maxToolCalls: 6
+      maxRetries: 2
+      maxConcurrency: 1
+  secrets:
+    - name: HELPDESK_SEND_TOKEN
+      source: secret-manager
+      key: support/helpdesk-send
+      scope:
+        - helpdesk
+    - name: TRANSLATION_AGENT_TOKEN
+      source: secret-manager
+      key: support/translation-a2a
+      scope:
+        - translator
+  httpApis:
+    - name: helpdesk
+      baseUrl: https://helpdesk.example.com/api/v2
+      auth:
+        secretRef: HELPDESK_SEND_TOKEN
+        scheme: bearer
+      headers:
+        - name: Accept
+          value: application/json
+      operations:
+        - name: sendReply
+          description: Send a public reply to the customer of a ticket.
+          method: POST
+          path: /tickets/{id}/replies
+          # Not expressible in v1: an idempotency header set from an argument (spec 5.5.5, 3).
+          # The key travels in the body (runtime feedback G122).
+          body: reply
+        - name: setStatus
+          description: Set the status of a ticket.
+          method: PUT
+          path: /tickets/{id}/status
+          body: status
+  actionGroups:
+    external.communication:
+      - helpdesk.sendReply
+  schemas:
+    TicketId:
+      type: string
+      pattern: "^[A-Z]{2,5}-[0-9]{1,9}$"
+      maxLength: 15
+    Reply:
+      type: object
+      required: [text, idempotency_key]
+      additionalProperties: false
+      properties:
+        text: { type: string, minLength: 1, maxLength: 12000 }
+        idempotency_key: { type: string, pattern: "^[A-Za-z0-9_-]{8,80}$", maxLength: 80 }
+    SendArgs:
+      type: object
+      required: [id, reply]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/spec/schemas/TicketId" }
+        reply: { $ref: "#/spec/schemas/Reply" }
+    SendResult:
+      type: object
+      required: [message_id]
+      properties:
+        message_id: { type: string, maxLength: 64 }
+  agents:
+    - id: translator
+      protocol: a2a
+      endpoint: https://translate.lang.example.com/a2a/translate
+      agentCard:
+        url: https://translate.lang.example.com/.well-known/agent-card.json
+        digest: sha256:8d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e
+      auth:
+        secretRef: TRANSLATION_AGENT_TOKEN
+  workflow:
+    - id: translate
+      agent: translator
+      when: '!(inputs.language in ["en", "de"])'
+      # The task references nothing but the reply text.
+      # Not expressible in v1: that the task is all the remote agent receives, and how its result
+      # becomes the output "text"; spec 5.4.4 states neither (runtime feedback G121).
+      task: |
+        Translate the following customer service reply into the language with the ISO 639-1 code
+        ${{ inputs.language }}. Return only the translation.
+
+        ${{ inputs.reply_text }}
+      timeout: 2m
+      retries: 2
+      outputs:
+        - name: text
+          classification: personal
+          # Not expressible in v1: a schema for a plain-text output. An output with a schema is
+          # parsed as JSON (spec 5.6.4), and a translated text is not JSON, so there is none; the
+          # length is checked by argsSchema of the send step (runtime feedback G123).
+    # Not expressible in v1: "the translation if there is one, otherwise the original" in one
+    # expression, hence two send steps with complementary conditions (runtime feedback G120).
+    # retries: 0, so that the runtime never sends the POST a second time.
+    - id: send-translated
+      type: tool
+      dependsOn:
+        - translate
+      when: exists(steps.translate.outputs.text)
+      tool:
+        server: helpdesk
+        name: sendReply
+      args:
+        id: "${{ inputs.ticket_id }}"
+        reply:
+          text: "${{ steps.translate.outputs.text }}"
+          idempotency_key: "${{ inputs.idempotency_key }}"
+      argsSchema:
+        $ref: "#/spec/schemas/SendArgs"
+      timeout: 1m
+      retries: 0
+      outputs:
+        - name: result
+          classification: internal
+          schema:
+            $ref: "#/spec/schemas/SendResult"
+    - id: send-original
+      type: tool
+      dependsOn:
+        - translate
+      when: "!exists(steps.translate.outputs.text)"
+      tool:
+        server: helpdesk
+        name: sendReply
+      args:
+        id: "${{ inputs.ticket_id }}"
+        reply:
+          text: "${{ inputs.reply_text }}"
+          idempotency_key: "${{ inputs.idempotency_key }}"
+      argsSchema:
+        $ref: "#/spec/schemas/SendArgs"
+      timeout: 1m
+      retries: 0
+      outputs:
+        - name: result
+          classification: internal
+          schema:
+            $ref: "#/spec/schemas/SendResult"
+    - id: close
+      type: tool
+      dependsOn:
+        - send-translated
+        - send-original
+      tool:
+        server: helpdesk
+        name: setStatus
+      args:
+        id: "${{ inputs.ticket_id }}"
+        status:
+          status: pending-customer
+          note: First reply sent automatically.
+      argsSchema:
+        type: object
+        required: [id, status]
+        additionalProperties: false
+        properties:
+          id: { $ref: "#/spec/schemas/TicketId" }
+          status:
+            type: object
+            required: [status, note]
+            additionalProperties: false
+            properties:
+              status: { type: string, enum: [pending-customer] }
+              note: { type: string, maxLength: 200 }
+      timeout: 30s
+      # PUT is idempotent, so a retry is safe.
+      retries: 2
+  dataPolicy:
+    classification: personal
+    inputs:
+      - name: reply_text
+        classification: personal
+    restrictions:
+      # Not expressible in v1: external transfer allowed for the customer mail and denied for
+      # everything else. It is one switch for remote agents and customer mail, so it has to be
+      # "allow" (runtime feedback G121).
+      externalTransfer: allow
+    residency:
+      allowed:
+        - EU
+    processing:
+      allowedProviders:
+        - translate.lang.example.com
+  permissions:
+    default: deny
+    tools:
+      a2a.translator.send:
+        allow: true
+      external.communication:
+        allow: true
+      helpdesk.setStatus:
+        allow: true
+    network:
+      egress: deny
+      allowHosts:
+        - helpdesk.example.com
+        # The remote translation agent.
+        - translate.lang.example.com
+    secrets:
+      - HELPDESK_SEND_TOKEN
+      - TRANSLATION_AGENT_TOKEN
+  policies:
+    include:
+      - name: support-data-protection
+        version: 1.0.0
+        digest: sha256:19f6bc2bf2ad9f3fc26a756bdb38c2cb9a04dfbb03428fde421b86b01d4e81fa
+  audit:
+    enabled: true
+    payload: metadata
+    integrity:
+      mode: hash-chain
+    retention:
+      days: 1095

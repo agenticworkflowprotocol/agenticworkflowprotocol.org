@@ -1,0 +1,14 @@
+# Manual start for one ticket (spec 10.8), for example to re-run a ticket whose event was lost.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: WorkflowRun
+metadata:
+  generateName: support-triage-
+  namespace: support
+spec:
+  workflowRef:
+    name: support-triage
+    version: 1.0.0
+    digest: sha256:4b81b9086c7126f2377f515e606741b04b4347a18c95cef33044a06904b53e05
+  inputs:
+    ticket_id: SUP-482913
+  environment: production

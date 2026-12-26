@@ -1,0 +1,83 @@
+# Organisation policy for unattended changes to source repositories. Included by both the
+# fleet workflow and the per-repository workflow.
+#
+# Not expressible in v1: the rule "git.push is denied when the target is the default branch".
+# Match expressions (spec 8.3) have no attribute for the arguments or the resource of an action;
+# the workflows enforce it with `argsSchema` on the tool steps that commit (runtime feedback G97).
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Policy
+metadata:
+  name: fleet-change-control
+spec:
+  version: 1.0.0
+  description: Automation may propose changes; it never merges, rewrites history or deploys.
+  owner:
+    team: engineering-governance
+    contact: engineering-governance@example.com
+  integrity:
+    digest: sha256:f63df472ae7e1f1918d7b775e6857695516890d661e5804a1abe8983f3816f11
+  rules:
+    - id: never-merge
+      when:
+        - key: action
+          operator: in
+          values:
+            - git.merge
+      effect: deny
+      message: Automation never merges. A maintainer merges the pull request.
+    - id: never-force-push
+      when:
+        - key: action
+          operator: in
+          values:
+            - git.forcePush
+      effect: deny
+      message: Automation never rewrites history or deletes branches.
+    - id: never-deploy
+      when:
+        - key: action
+          operator: in
+          values:
+            - production.deploy
+      effect: deny
+    - id: writes-only-in-engineering
+      when:
+        - key: action
+          operator: in
+          values:
+            - git.push
+            - pullRequest.create
+        - key: environment.name
+          operator: notIn
+          values:
+            - engineering
+      effect: deny
+      message: Repository writes are allowed in the engineering environment only.
+    - id: no-restricted-data
+      when:
+        - key: data.classification
+          operator: gte
+          values:
+            - restricted
+      effect: deny
+      message: Fleet maintenance does not process restricted, sensitive or secret data.
+    - id: models-stay-in-eu
+      when:
+        - key: destination.region
+          operator: notIn
+          values:
+            - EU
+      effect: deny
+    - id: external-communication-needs-lead
+      when:
+        - key: action
+          operator: in
+          values:
+            - external.communication
+      effect: requireApproval
+      approval:
+        approvers:
+          - role: engineering-lead
+        minApprovals: 1
+        timeout: 4h
+        onTimeout: reject

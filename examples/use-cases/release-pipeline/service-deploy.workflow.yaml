@@ -1,0 +1,376 @@
+# One rollout stage: release decision (production only), rollout, soak, metric check, rollback.
+# The same definition serves dev, staging and production; the stage is the environment of the
+# execution (spec 7.10). Rollout, metric check and rollback are tool steps on HTTP APIs
+# (5.5.5, 5.6.7): no model and no shell access to the target systems. Started as a child
+# execution by service-release (5.6.6).
+# Not expressible in v1: a workflow that can only be started as a child. This one is also
+# startable on its own (runtime feedback G101).
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Workflow
+metadata:
+  name: service-deploy
+  labels:
+    example.com/part-of: release-pipeline
+spec:
+  version: 2.0.0
+  description: Deploy one artifact of a service to one environment, soak, verify and roll back on degradation.
+  owner:
+    team: release-engineering
+    contact: release-engineering@example.com
+    businessOwner: product-operations@example.com
+    technicalOwner: platform-team@example.com
+  classification: internal
+  purpose: Controlled rollout of a built artifact to dev, staging or production.
+  risk:
+    level: medium
+    category:
+      - operational
+      - availability
+  integrity:
+    digest: sha256:4fb8f83eb76c0b4f7740952f069e72c24a1008c952f641f3ff5b354eab8dbc96
+  signature:
+    format: sigstore-bundle
+    ref: https://registry.example.com/awp/service-deploy/2.0.0.sigstore.json
+    identity: https://git.example.com/platform/awp-manifests/.ci/sign.yml@refs/heads/main
+  provenance:
+    format: slsa-provenance-v1
+    ref: https://registry.example.com/awp/service-deploy/2.0.0.intoto.jsonl
+  triggers:
+    - type: manual
+  inputs:
+    - name: service
+      type: string
+      required: true
+      pattern: "^[a-z][a-z0-9-]{1,40}$"
+      classification: public
+    - name: version
+      type: string
+      required: true
+      pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+      classification: public
+    - name: artifactDigest
+      type: string
+      required: true
+      pattern: "^sha256:[0-9a-f]{64}$"
+      description: Digest of the container image to deploy. Nothing else is deployed.
+      classification: public
+    - name: targetEnvironment
+      type: string
+      required: true
+      enum:
+        - dev
+        - staging
+        - production
+      description: Must equal the environment of the execution; checked by the first step.
+      classification: public
+    - name: risk
+      type: string
+      required: true
+      enum:
+        - low
+        - medium
+        - high
+      description: Risk assessment of the release.
+    - name: releaseNotes
+      type: string
+      default: ""
+      description: Release notes shown to the approvers.
+      classification: public
+    - name: skipSoak
+      type: boolean
+      default: false
+      description: Skip the staging soak period.
+  # Not expressible in v1: the environment a child execution runs in (runtime feedback G101).
+  # dev is the safe default: a runtime that ignores the environment extension of the parent step
+  # runs every stage in dev, where the first step then fails for staging and production.
+  environment:
+    name: dev
+  environments:
+    dev:
+      autonomy: unrestricted
+    staging:
+      autonomy: controlled
+    production:
+      autonomy: controlled
+  budget:
+    maxDuration: 10h
+    # Has to cover the longest path with its retries: check-environment, approve-security,
+    # deploy, one soak, verify (up to 3 attempts), rollback (up to 3 attempts) and
+    # report-degraded are 11 attempts. What maxSteps counts is not defined precisely, hence
+    # the margin.
+    maxSteps: 20
+    resources:
+      maxToolCalls: 12
+      maxRetries: 2
+      maxConcurrency: 2
+  # Not expressible in v1: a secret per environment. The runtime has to map DEPLOY_TOKEN to the
+  # credential of the execution's environment (spec 7.10, last bullet), and the manifest does not
+  # show it (runtime feedback G118).
+  secrets:
+    - name: DEPLOY_TOKEN
+      source: secret-manager
+      key: deploy/token
+      scope:
+        - deployer
+    - name: METRICS_TOKEN
+      source: secret-manager
+      key: observability/read-token
+      scope:
+        - metrics
+  # Not expressible in v1: a base URL per environment. baseUrl takes no expression, so one host
+  # serves all environments and the environment is a path parameter (runtime feedback G118).
+  httpApis:
+    - name: deployer
+      baseUrl: https://deploy.example.com/api/v1
+      auth:
+        secretRef: DEPLOY_TOKEN
+        scheme: bearer
+      headers:
+        - name: Accept
+          value: application/json
+      operations:
+        - name: rollout
+          description: Roll an image out to a service in an environment. Returns the rollout and the revision it replaced.
+          method: POST
+          path: /environments/{environment}/services/{service}/rollouts
+          body: rollout
+        - name: setRevision
+          description: Make a known revision the live one (idempotent). Used for rollback.
+          method: PUT
+          path: /environments/{environment}/services/{service}/revision
+          body: revision
+    - name: metrics
+      baseUrl: https://metrics.example.com/api/v2
+      auth:
+        secretRef: METRICS_TOKEN
+      operations:
+        - name: sloStatus
+          description: Whether error rate and latency stayed within the service level objective in the window.
+          method: GET
+          path: /services/{service}/slo
+          query:
+            - environment
+            - window
+  # Rules on the well-known action production.deploy apply to the rollout request (5.5.4).
+  actionGroups:
+    production.deploy:
+      - deployer.rollout
+  schemas:
+    Rollout:
+      type: object
+      required: [image, version, change]
+      additionalProperties: false
+      properties:
+        image: { type: string, pattern: "^sha256:[0-9a-f]{64}$", maxLength: 71 }
+        version: { type: string, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$", maxLength: 32 }
+        change:
+          type: object
+          required: [risk, notes]
+          additionalProperties: false
+          properties:
+            risk: { type: string, enum: [low, medium, high] }
+            notes: { type: string, maxLength: 20000 }
+    RolloutResult:
+      type: object
+      required: [id, previousRevision]
+      properties:
+        id: { type: string, maxLength: 64 }
+        previousRevision: { type: string, pattern: "^[a-z0-9-]{1,64}$", maxLength: 64 }
+    SloStatus:
+      type: object
+      required: [healthy]
+      properties:
+        healthy: { type: boolean }
+  agents: []
+  workflow:
+    - id: check-environment
+      type: command
+      image: registry.example.com/platform/deploy-tools:3.8@sha256:6b1f0c2d3e4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4
+      command: test "$TARGET" = "$ACTUAL"
+      env:
+        TARGET: "${{ inputs.targetEnvironment }}"
+        ACTUAL: "${{ execution.environment }}"
+      timeout: 1m
+    # Not expressible in v1: one approval with a quorum per group. 8.4 combines approver
+    # constraints by union, so security decides in a step of its own (runtime feedback G100).
+    # Not expressible in v1: an approval step bound to the values of the action. The message
+    # repeats them (runtime feedback G114).
+    - id: approve-security
+      type: approval
+      dependsOn:
+        - check-environment
+      # Fail safe: anything that is not literally low or medium needs security.
+      when: execution.environment == "production" && !(inputs.risk in ["low", "medium"])
+      timeout: 8h
+      approval:
+        approvers:
+          - role: security-reviewer
+        minApprovals: 1
+        timeout: 8h
+        onTimeout: fail
+        message: |
+          High-risk release ${{ inputs.service }} ${{ inputs.version }} to production.
+          Artifact: ${{ inputs.artifactDigest }}
+
+          ${{ inputs.releaseNotes }}
+    # In production this request needs two release managers (policy deploy-production). They see
+    # these rendered arguments. Risk and notes travel in the request so that they are shown.
+    - id: deploy
+      type: tool
+      dependsOn:
+        - check-environment
+        - approve-security
+      tool:
+        server: deployer
+        name: rollout
+      args:
+        environment: "${{ execution.environment }}"
+        service: "${{ inputs.service }}"
+        rollout:
+          image: "${{ inputs.artifactDigest }}"
+          version: "${{ inputs.version }}"
+          change:
+            risk: "${{ inputs.risk }}"
+            notes: "${{ inputs.releaseNotes }}"
+      argsSchema:
+        type: object
+        required: [environment, service, rollout]
+        additionalProperties: false
+        properties:
+          environment: { type: string, enum: [dev, staging, production] }
+          service: { type: string, pattern: "^[a-z][a-z0-9-]{1,40}$", maxLength: 41 }
+          rollout:
+            $ref: "#/spec/schemas/Rollout"
+      timeout: 9h
+      outputs:
+        - name: rollout
+          description: The rollout and the revision that was live before it, the rollback target.
+          schema:
+            $ref: "#/spec/schemas/RolloutResult"
+    # Not expressible in v1: a step that waits for a time. The soak is a container that sleeps; a
+    # lost container is a failed step (runtime feedback G117).
+    - id: soak-staging
+      type: command
+      image: registry.example.com/platform/deploy-tools:3.8@sha256:6b1f0c2d3e4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4
+      command: sleep 1800
+      dependsOn:
+        - deploy
+      # Not expressible in v1: a typed value passed by a parent. Values of `workflow.inputs` are
+      # strings (runtime feedback G101), hence != true instead of == false: a value that arrives
+      # as the string "false" still soaks.
+      when: execution.environment == "staging" && inputs.skipSoak != true
+      timeout: 35m
+    - id: soak-production
+      type: command
+      image: registry.example.com/platform/deploy-tools:3.8@sha256:6b1f0c2d3e4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4
+      command: sleep 900
+      dependsOn:
+        - deploy
+      when: execution.environment == "production"
+      timeout: 20m
+    # Not expressible in v1: a step that runs after a failure. If this step fails (metrics API
+    # down, timeout), the rollback is skipped with dependencyFailed (runtime feedback G13).
+    - id: verify
+      type: tool
+      dependsOn:
+        - soak-staging
+        - soak-production
+      tool:
+        server: metrics
+        name: sloStatus
+      args:
+        service: "${{ inputs.service }}"
+        environment: "${{ execution.environment }}"
+        window: 30m
+      timeout: 2m
+      retries: 2
+      outputs:
+        - name: slo
+          schema:
+            $ref: "#/spec/schemas/SloStatus"
+    - id: rollback
+      type: tool
+      dependsOn:
+        - deploy
+        - verify
+      when: steps.verify.outputs.slo.healthy != true
+      tool:
+        server: deployer
+        name: setRevision
+      args:
+        environment: "${{ execution.environment }}"
+        service: "${{ inputs.service }}"
+        revision:
+          id: "${{ steps.deploy.outputs.rollout.previousRevision }}"
+      timeout: 15m
+      retries: 2
+    # Not expressible in v1: an execution that states that it failed. Without this step an
+    # execution that rolled back counts as succeeded (5.6.3, item 7) and the parent would go on to
+    # publish release notes (runtime feedback G120).
+    - id: report-degraded
+      type: command
+      image: registry.example.com/platform/deploy-tools:3.8@sha256:6b1f0c2d3e4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4
+      command: exit 1
+      dependsOn:
+        - rollback
+      when: steps.verify.outputs.slo.healthy != true
+      timeout: 1m
+  permissions:
+    default: deny
+    tools:
+      shell.execute:
+        allow: true
+      deployer.rollout:
+        allow: true
+      deployer.setRevision:
+        allow: true
+      metrics.sloStatus:
+        allow: true
+    # Not expressible in v1: network destinations per environment (runtime feedback G118) or per
+    # step. Listing the API hosts for the tool steps opens them for the command steps as well
+    # (5.5.5, item 4).
+    network:
+      egress: deny
+      allowHosts:
+        - deploy.example.com
+        - metrics.example.com
+    filesystem:
+      read:
+        - /workspace
+      write:
+        - /workspace/tmp
+    secrets:
+      - DEPLOY_TOKEN
+      - METRICS_TOKEN
+    environments:
+      - dev
+      - staging
+      - production
+  dataPolicy:
+    classification: internal
+    restrictions:
+      externalTransfer: deny
+  approval:
+    separationOfDuties:
+      enabled: true
+      rules:
+        - initiatorCannotApprove: true
+        - distinctApprovers: true
+  policies:
+    include:
+      - name: deploy-dev
+        version: 1.1.0
+        digest: sha256:364b368192e62edc5682564500ce42163cb4729bc5a7d756ad94a51f48f92853
+      - name: deploy-staging
+        version: 1.1.0
+        digest: sha256:bdc5583331d291409b820ae4d2ce780c5a07c2639f2dbe2a09ccbc3868c40424
+      - name: deploy-production
+        version: 3.0.0
+        digest: sha256:66a87286198e7dc08c1003528c2eaecc4b6abf51c8fc0463bcb99bdafed0fcfa
+  audit:
+    enabled: true
+    payload: metadata
+    integrity:
+      mode: hash-chain
+    retention:
+      days: 2555

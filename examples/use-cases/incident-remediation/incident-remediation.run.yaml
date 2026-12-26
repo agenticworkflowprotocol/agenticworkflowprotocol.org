@@ -1,0 +1,21 @@
+# Manual start by an engineer who saw the alert before the event trigger fired (spec 10.8).
+# The creator of this object is the initiator and must not approve (7.8).
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: WorkflowRun
+metadata:
+  generateName: incident-remediation-
+  namespace: sre
+  labels:
+    incident: inc-2026-1187
+spec:
+  workflowRef:
+    name: incident-remediation
+    version: 2.0.0
+    digest: sha256:8ca0be55938fc23a08c4755f9e76632380a0416221f7fbad69a9a419b93ab575
+  environment: production
+  inputs:
+    alertName: CheckoutHighErrorRate
+    namespace: shop
+    deployment: checkout-api
+    severity: high
+    alertUrl: https://alerts.platform.example.com/a/8f31c2

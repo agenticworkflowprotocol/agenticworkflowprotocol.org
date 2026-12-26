@@ -1,0 +1,62 @@
+# Environment policy, included by service-deploy.
+# Not expressible in v1: a policy included for one environment only. Every rule is scoped with
+# environment.name instead (runtime feedback G118).
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Policy
+metadata:
+  name: deploy-production
+spec:
+  version: 3.0.0
+  description: Guardrails and the release decision for executions in the production environment.
+  owner:
+    team: platform-governance
+    contact: platform-governance@example.com
+  integrity:
+    digest: sha256:66a87286198e7dc08c1003528c2eaecc4b6abf51c8fc0463bcb99bdafed0fcfa
+  signature:
+    format: sigstore-bundle
+    ref: https://registry.example.com/awp/policies/deploy-production/3.0.0.sigstore.json
+    identity: https://git.example.com/platform/awp-policies/.ci/sign.yml@refs/heads/main
+  rules:
+    # The release decision. The rollout is a tool step, so the approvers see the rendered
+    # arguments of the request: environment, service, image digest, version, risk and release
+    # notes (spec 5.6.7, item 4), and the approval is bound to that request (7.6).
+    - id: production-rollout-needs-release-managers
+      when:
+        - key: environment.name
+          operator: in
+          values: [production]
+        - key: action
+          operator: in
+          values: [production.deploy]
+      effect: requireApproval
+      approval:
+        approvers:
+          - role: release-manager
+        minApprovals: 2
+        timeout: 8h
+        onTimeout: reject
+      message: Production rollout. Check the image digest, the risk and the release notes in the arguments.
+    # Not expressible in v1: a rule that is certain to leave tool and command steps alone. Their
+    # actor type is not defined, and an attribute that cannot be determined matches a deny rule
+    # (8.3), so a runtime may apply this rule to the rollout itself (runtime feedback G111).
+    - id: production-no-agent-actions
+      when:
+        - key: environment.name
+          operator: in
+          values: [production]
+        - key: actor.type
+          operator: in
+          values: [agent]
+      effect: deny
+      message: Agents take no actions in production executions; deployments are tool steps.
+    - id: production-eu-models-only
+      when:
+        - key: environment.name
+          operator: in
+          values: [production]
+        - key: destination.region
+          operator: notIn
+          values: [EU]
+      effect: deny
+      message: Production executions use EU model endpoints only.

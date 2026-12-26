@@ -1,0 +1,565 @@
+# Production incident remediation: diagnose an alert, propose one remediation, get it approved,
+# execute it, verify recovery, revert and page on failure, write a post-mortem draft.
+# Profiles: core, governance, audit, mcp, interaction.
+#
+# Design: the only model in the workflow is the read-only diagnostician. Every change is a
+# tool step (spec 5.6.7) whose arguments come from the schema-checked plan (5.9), so an
+# approver of the action sees exactly what is sent.
+#
+# This is the closest valid v1 manifest for the requirement. The comments that start with
+# "Not expressible in v1" mark where it falls short.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Workflow
+metadata:
+  name: incident-remediation
+  namespace: sre
+  labels:
+    example.com/part-of: incident-automation
+spec:
+  version: 2.0.0
+  description: Diagnose a workload alert, remediate with human approval, verify and document.
+  owner:
+    team: platform-sre
+    contact: platform-sre@example.com
+    businessOwner: head-of-platform@example.com
+    technicalOwner: platform-sre@example.com
+  classification: confidential
+  purpose: Shorten time to recovery for known failure modes of cluster workloads.
+  # Not expressible in v1: a risk level per environment. This workflow is `high` for the
+  # organisation, but 7.7 then requires an approval of every non-read action in every environment,
+  # also for low-severity alerts in staging; the level is lowered to keep that path (runtime
+  # feedback G118).
+  risk:
+    level: medium
+    category:
+      - operations
+      - availability
+  integrity:
+    digest: sha256:8ca0be55938fc23a08c4755f9e76632380a0416221f7fbad69a9a419b93ab575
+  triggers:
+    - type: manual
+    # Not expressible in v1: a mapping of the alert payload to inputs (runtime feedback G41) and
+    # to the environment (G118), defined filter semantics (G42), and a rule that a second alert
+    # for the same deployment does not start a second execution next to the first (G43, G116).
+    - type: event
+      source: alerts.platform.example.com
+      eventType: alert.firing
+      filter:
+        team: platform-sre
+        automation: remediate
+  inputs:
+    - name: alertName
+      type: string
+      required: true
+    - name: namespace
+      type: string
+      required: true
+      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+    - name: deployment
+      type: string
+      required: true
+      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+    - name: severity
+      type: string
+      required: true
+      enum: [low, medium, high, critical]
+    - name: alertUrl
+      type: string
+      default: ""
+      description: Link to the alert in the monitoring system.
+  environment:
+    name: staging
+  environments:
+    staging:
+      autonomy: controlled
+    production:
+      autonomy: approval-required
+      autoApprove:
+        - cluster.read
+        - metrics.read
+        - incident.page
+        - workflow.start
+  budget:
+    maxCostUsd: 6
+    maxSteps: 60
+    # Has to cover the waits for people: 10m acknowledgement, 30m approval, 10m per approved action.
+    maxDuration: 2h
+    resources:
+      maxTokens: 400000
+      maxToolCalls: 90
+      maxRetries: 2
+      maxConcurrency: 2
+  secrets:
+    - name: CLUSTER_RO_TOKEN
+      source: secret-manager
+      key: platform/mcp/cluster-readonly
+      scope:
+        - cluster-ro
+    - name: METRICS_TOKEN
+      source: secret-manager
+      key: platform/mcp/metrics
+      scope:
+        - metrics
+    - name: CLUSTER_OPS_TOKEN
+      source: secret-manager
+      key: platform/mcp/cluster-operations
+      scope:
+        - cluster-ops
+    - name: PAGER_TOKEN
+      source: secret-manager
+      key: platform/mcp/pager
+      scope:
+        - pager
+  # cluster-ro and metrics are declared by the Agent manifest sre-diagnostician. cluster-ops and pager are
+  # used by tool steps only: no agent lists them as a tool source.
+  mcpServers:
+    - name: cluster-ops
+      transport: streamable-http
+      url: https://mcp.platform.example.com/cluster-operations
+      version: 2.8.0
+      auth:
+        secretRef: CLUSTER_OPS_TOKEN
+    - name: pager
+      transport: streamable-http
+      url: https://mcp.platform.example.com/pager
+      version: 1.1.0
+      auth:
+        secretRef: PAGER_TOKEN
+  # Not expressible in v1: reuse of the action groups of a referenced Agent. The Agent manifest
+  # defines cluster.read and metrics.read as well; whether its groups are visible to the keys of
+  # this manifest (autoApprove, permissions) is not stated, so they are repeated here (runtime
+  # feedback G111).
+  actionGroups:
+    cluster.read:
+      - cluster-ro.get_deployment
+      - cluster-ro.list_pods
+      - cluster-ro.get_events
+      - cluster-ro.get_pod_logs
+      - cluster-ro.get_rollout_history
+    metrics.read:
+      - metrics.query
+      - metrics.query_range
+    production.deploy:
+      - cluster-ops.rollout_restart
+      - cluster-ops.scale_deployment
+      - cluster-ops.rollout_undo
+    incident.page:
+      - pager.trigger_incident
+  schemas:
+    RemediationPlan:
+      type: object
+      required: [action, replicas, revision, rationale, baseline]
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum: [restart, scale, rollback, none]
+        replicas:
+          description: Target replica count for action scale, otherwise 0.
+          type: integer
+          minimum: 0
+          maximum: 40
+        revision:
+          description: Rollout revision to return to for action rollback, otherwise 0.
+          type: integer
+          minimum: 0
+        rationale:
+          description: Evidence and reasoning for the approver.
+          type: string
+          minLength: 20
+          maxLength: 4000
+        baseline:
+          description: State before the remediation, used to restore it.
+          type: object
+          required: [replicas, revision]
+          additionalProperties: false
+          properties:
+            replicas: { type: integer, minimum: 0, maximum: 40 }
+            revision: { type: integer, minimum: 1 }
+    Verification:
+      type: object
+      required: [recovered, evidence]
+      additionalProperties: false
+      properties:
+        recovered: { type: boolean }
+        evidence: { type: string, maxLength: 4000 }
+    DeploymentTarget:
+      type: object
+      required: [cluster, namespace, name]
+      additionalProperties: false
+      properties:
+        cluster: { enum: [staging, production] }
+        namespace: { type: string, pattern: "^[a-z0-9-]+$", maxLength: 63 }
+        name: { type: string, pattern: "^[a-z0-9-]+$", maxLength: 63 }
+  agents:
+    - id: diagnostician
+      ref:
+        name: sre-diagnostician
+        version: 2.0.0
+        digest: sha256:a77ed00f965911afc823b07b234b4226b056db1e23a563fc20458f0c964d3851
+      budget:
+        maxCostUsd: 3
+  workflow:
+    - id: diagnose
+      agent: diagnostician
+      timeout: 8m
+      retries: 1
+      task: |
+        Alert ${{ inputs.alertName }} (severity ${{ inputs.severity }}) fired for deployment
+        ${{ inputs.deployment }} in namespace ${{ inputs.namespace }} of ${{ execution.environment }}.
+        Alert: ${{ inputs.alertUrl }}
+        Find the most likely cause. Propose at most one remediation, or action "none".
+      outputs:
+        - name: plan
+          classification: confidential
+          schema:
+            $ref: "#/spec/schemas/RemediationPlan"
+          onInvalid: retry
+
+    # Not expressible in v1: an approval that escalates to a second group after a time (runtime
+    # feedback G112). The acknowledgement below is a human input request (5.8) that only decides
+    # which group is asked; the approval itself is one of the two approval steps that follow, so
+    # an engineer who is there has to act twice.
+    - id: ack-oncall
+      type: input
+      dependsOn: [diagnose]
+      when: >-
+        steps.diagnose.outputs.plan.action != "none"
+        && !(execution.environment == "staging" && inputs.severity == "low")
+      timeout: 12m
+      input:
+        message: >-
+          ${{ inputs.alertName }} on ${{ inputs.namespace }}/${{ inputs.deployment }}
+          (${{ execution.environment }}): a remediation (${{ steps.diagnose.outputs.plan.action }})
+          is waiting for your approval. Can you review it now? Without an answer within
+          10 minutes the request goes to the escalation group.
+        answerSchema:
+          type: object
+          properties:
+            available:
+              type: boolean
+              title: I can review this now
+          required: [available]
+        answerers:
+          - role: sre-oncall
+        timeout: 10m
+        onTimeout: useDefault
+        default:
+          available: false
+        classification: internal
+
+    # Not expressible in v1: an approval bound to the values the next steps use. These approval
+    # steps approve a message; nothing ties it to the arguments of the tool steps below except that
+    # both are written from the same output, and in production the action approval of the tool
+    # step (7.10, Policy) is asked on top of it (runtime feedback G114).
+    # The checker reports lint.approval-condition-on-step-output for both approval steps. The
+    # warning is correct and stays: "no approval when the plan is `none`" needs a condition on the
+    # plan, which a model wrote, and v1 has no approval rule on the action itself (runtime
+    # feedback G97).
+    - id: approve-oncall
+      type: approval
+      dependsOn: [ack-oncall]
+      when: >-
+        steps.diagnose.outputs.plan.action != "none"
+        && !(execution.environment == "staging" && inputs.severity == "low")
+        && steps.ack-oncall.outputs.answer.available == true
+      approval:
+        approvers:
+          - role: sre-oncall
+        minApprovals: 1
+        timeout: 20m
+        onTimeout: reject
+        message: &plan-message >-
+          Approve for ${{ inputs.namespace }}/${{ inputs.deployment }} in
+          ${{ execution.environment }}: ${{ steps.diagnose.outputs.plan }}
+
+    - id: approve-escalation
+      type: approval
+      dependsOn: [ack-oncall]
+      when: >-
+        steps.diagnose.outputs.plan.action != "none"
+        && !(execution.environment == "staging" && inputs.severity == "low")
+        && steps.ack-oncall.outputs.answer.available == false
+      approval:
+        approvers:
+          - role: sre-escalation
+        minApprovals: 1
+        timeout: 30m
+        onTimeout: reject
+        message: *plan-message
+
+    # Not expressible in v1: a condition "one of the two approvals was granted". An approval step
+    # skipped by its condition leaves its dependents ready (5.6.3) and has no outputs, so the
+    # conditions below repeat the bypass rule and check that the acknowledgement ran (runtime
+    # feedback G97).
+    - id: restart
+      type: tool
+      dependsOn: [approve-oncall, approve-escalation]
+      when: >-
+        steps.diagnose.outputs.plan.action == "restart"
+        && ((execution.environment == "staging" && inputs.severity == "low")
+        || exists(steps.ack-oncall.outputs.answer))
+      timeout: 15m
+      tool:
+        server: cluster-ops
+        name: rollout_restart
+      args: &target-args
+        cluster: "${{ execution.environment }}"
+        namespace: "${{ inputs.namespace }}"
+        name: "${{ inputs.deployment }}"
+      argsSchema:
+        $ref: "#/spec/schemas/DeploymentTarget"
+      outputs:
+        - name: result
+
+    - id: scale
+      type: tool
+      dependsOn: [approve-oncall, approve-escalation]
+      when: >-
+        steps.diagnose.outputs.plan.action == "scale"
+        && ((execution.environment == "staging" && inputs.severity == "low")
+        || exists(steps.ack-oncall.outputs.answer))
+      timeout: 15m
+      tool:
+        server: cluster-ops
+        name: scale_deployment
+      args:
+        cluster: "${{ execution.environment }}"
+        namespace: "${{ inputs.namespace }}"
+        name: "${{ inputs.deployment }}"
+        replicas: "${{ steps.diagnose.outputs.plan.replicas }}"
+      argsSchema: &scale-args
+        type: object
+        required: [cluster, namespace, name, replicas]
+        additionalProperties: false
+        properties:
+          cluster: { enum: [staging, production] }
+          namespace: { type: string, pattern: "^[a-z0-9-]+$", maxLength: 63 }
+          name: { type: string, pattern: "^[a-z0-9-]+$", maxLength: 63 }
+          replicas: { type: integer, minimum: 1, maximum: 40 }
+      outputs:
+        - name: result
+
+    - id: undo
+      type: tool
+      dependsOn: [approve-oncall, approve-escalation]
+      when: >-
+        steps.diagnose.outputs.plan.action == "rollback"
+        && ((execution.environment == "staging" && inputs.severity == "low")
+        || exists(steps.ack-oncall.outputs.answer))
+      timeout: 15m
+      tool:
+        server: cluster-ops
+        name: rollout_undo
+      args:
+        cluster: "${{ execution.environment }}"
+        namespace: "${{ inputs.namespace }}"
+        name: "${{ inputs.deployment }}"
+        toRevision: "${{ steps.diagnose.outputs.plan.revision }}"
+      argsSchema: &undo-args
+        type: object
+        required: [cluster, namespace, name, toRevision]
+        additionalProperties: false
+        properties:
+          cluster: { enum: [staging, production] }
+          namespace: { type: string, pattern: "^[a-z0-9-]+$", maxLength: 63 }
+          name: { type: string, pattern: "^[a-z0-9-]+$", maxLength: 63 }
+          toRevision: { type: integer, minimum: 1 }
+      outputs:
+        - name: result
+
+    # Not expressible in v1: a join of alternative branches. Two of the three steps above are
+    # always skipped, so a reference to `result` here fails with missingOutput (5.6.3 item 9) and
+    # the verifier only gets the plan (runtime feedback G120).
+    - id: verify
+      agent: diagnostician
+      dependsOn: [restart, scale, undo]
+      when: steps.diagnose.outputs.plan.action != "none"
+      timeout: 10m
+      retries: 1
+      task: |
+        The remediation "${{ steps.diagnose.outputs.plan.action }}" was applied to deployment
+        ${{ inputs.deployment }} in namespace ${{ inputs.namespace }} of ${{ execution.environment }}
+        for alert ${{ inputs.alertName }}. Wait until the rollout has settled, then check whether
+        the workload has recovered: all replicas ready, error rate and latency back to normal.
+      outputs:
+        - name: result
+          classification: confidential
+          schema:
+            $ref: "#/spec/schemas/Verification"
+          onInvalid: retry
+
+    # Not expressible in v1: steps that run after a failure. The three steps below run only if
+    # `verify` itself succeeded and reported no recovery; if a change step or `verify` fails or
+    # times out, or the execution is cancelled, nobody is paged and nothing is reverted (runtime
+    # feedback G13).
+    - id: page-oncall
+      type: tool
+      dependsOn: [verify]
+      when: >-
+        steps.diagnose.outputs.plan.action != "none"
+        && steps.verify.outputs.result.recovered == false
+      timeout: 1m
+      retries: 2
+      tool:
+        server: pager
+        name: trigger_incident
+      args:
+        service: platform-sre
+        urgency: high
+        dedupKey: "${{ execution.id }}"
+        summary: >-
+          Automated remediation "${{ steps.diagnose.outputs.plan.action }}" of
+          ${{ inputs.namespace }}/${{ inputs.deployment }} in ${{ execution.environment }} did not
+          restore the service (alert ${{ inputs.alertName }}). The change is being reverted.
+      argsSchema:
+        type: object
+        required: [service, urgency, dedupKey, summary]
+        additionalProperties: false
+        properties:
+          service: { const: platform-sre }
+          urgency: { enum: [high] }
+          dedupKey: { type: string, maxLength: 128 }
+          summary: { type: string, maxLength: 1024 }
+
+    # A restart has nothing to restore; scale and rollback are reverted to the baseline.
+    - id: revert-scale
+      type: tool
+      dependsOn: [verify]
+      when: >-
+        steps.diagnose.outputs.plan.action == "scale"
+        && steps.verify.outputs.result.recovered == false
+      timeout: 15m
+      tool:
+        server: cluster-ops
+        name: scale_deployment
+      args:
+        cluster: "${{ execution.environment }}"
+        namespace: "${{ inputs.namespace }}"
+        name: "${{ inputs.deployment }}"
+        replicas: "${{ steps.diagnose.outputs.plan.baseline.replicas }}"
+      argsSchema: *scale-args
+      outputs:
+        - name: result
+
+    - id: revert-rollback
+      type: tool
+      dependsOn: [verify]
+      when: >-
+        steps.diagnose.outputs.plan.action == "rollback"
+        && steps.verify.outputs.result.recovered == false
+      timeout: 15m
+      tool:
+        server: cluster-ops
+        name: rollout_undo
+      args:
+        cluster: "${{ execution.environment }}"
+        namespace: "${{ inputs.namespace }}"
+        name: "${{ inputs.deployment }}"
+        toRevision: "${{ steps.diagnose.outputs.plan.baseline.revision }}"
+      argsSchema: *undo-args
+      outputs:
+        - name: result
+
+    # Not expressible in v1: passing the outcome (verification result, what was reverted) to the
+    # post-mortem. It comes from steps that may be skipped, and a reference to them fails this
+    # step with missingOutput (runtime feedback G120).
+    - id: postmortem
+      type: workflow
+      dependsOn: [verify, page-oncall, revert-scale, revert-rollback]
+      timeout: 15m
+      workflow:
+        ref: incident-postmortem
+        version: 1.0.0
+        digest: sha256:ba7cae5721ded0e16cc05be8373e4b3bc7cf09c9a13eedc8fb6d1cb733bc72d3
+        wait: true
+        inputs:
+          remediationExecutionId: "${{ execution.id }}"
+          alertName: "${{ inputs.alertName }}"
+          namespace: "${{ inputs.namespace }}"
+          deployment: "${{ inputs.deployment }}"
+          severity: "${{ inputs.severity }}"
+          plan: "${{ steps.diagnose.outputs.plan }}"
+      outputs:
+        - name: executionId
+        - name: status
+  dataPolicy:
+    classification: confidential
+    outputs:
+      - name: plan
+        classification: confidential
+    restrictions:
+      externalTransfer: deny
+    residency:
+      allowed:
+        - EU
+    processing:
+      allowedProviders:
+        - example-cloud-eu
+  modelPolicy:
+    allowedProviders:
+      - example-cloud-eu
+    requirements:
+      approvalStatus: approved
+      encryption: true
+      region: EU
+      modelRef: true
+  # Tool steps are governed by these permissions alone (5.6.7 item 2).
+  permissions:
+    default: deny
+    tools:
+      cluster.read:
+        allow: true
+        resources:
+          - "${{ execution.environment }}/${{ inputs.namespace }}"
+      metrics.read:
+        allow: true
+      production.deploy:
+        allow: true
+        resources:
+          - "${{ execution.environment }}/${{ inputs.namespace }}/${{ inputs.deployment }}"
+      incident.page:
+        allow: true
+      workflow.start:
+        allow: true
+      shell.execute:
+        allow: false
+    network:
+      egress: deny
+      allowHosts:
+        - mcp.platform.example.com
+    secrets:
+      - CLUSTER_RO_TOKEN
+      - METRICS_TOKEN
+      - CLUSTER_OPS_TOKEN
+      - PAGER_TOKEN
+    environments:
+      - staging
+      - production
+  # Applies to the action approvals that `approval-required` creates in production (7.10).
+  # Not expressible in v1: separation of duties for every approval of an execution. 7.10 does not
+  # say that these are the approvers of environment approvals, and whether the rules below also
+  # bind the approval steps and the approval of the Policy rule is not stated (runtime feedback
+  # G100).
+  approval:
+    approvers:
+      - role: sre-oncall
+      - role: sre-escalation
+    minApprovals: 1
+    timeout: 10m
+    onTimeout: reject
+    separationOfDuties:
+      enabled: true
+      rules:
+        - initiatorCannotApprove: true
+        - actorCannotApproveOwnAction: true
+  policies:
+    include:
+      - name: no-autonomous-production-changes
+  audit:
+    enabled: true
+    payload: metadata
+    integrity:
+      mode: hash-chain
+    retention:
+      days: 1095
