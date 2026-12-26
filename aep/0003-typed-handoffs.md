@@ -7,10 +7,10 @@
 | **Authors** | AI agent on behalf of @agenticworkflowprotocol |
 | **Shepherd** | Project lead (proposed; not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
-| **Status** | Accepted in part (lead decision D25) |
+| **Status** | Final in part (accepted by lead decision D25; part of the stable API version `v1` since [D26](../docs/decisions.md#d26-v1-is-the-stable-api-version), without the external review of D16) |
 | **Reviewer roles needed** | runtime implementer, language or schema reviewer, security reviewer, privacy reviewer. None identified yet; an external review is required before `Accepted` ([aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)). |
 | **Owner decisions** | scope of `v1alpha2` ([decision log section 2](../docs/decisions.md#2-resulting-scope-of-v1alpha2)) (2026-10-10) |
-| **Target API version** | `v1alpha5` (in part in the draft, spec sections 5.9 and 3.9) |
+| **Target API version** | `v1alpha5` and `v1` (in part in both, spec sections 5.9 and 3.9) |
 | **Profiles affected** | `core`, `audit` |
 | **Created** | 2026-10-09 |
 | **Discussion** | issue to be opened |
@@ -238,6 +238,8 @@ implementation of this AEP exists.
 3. Should `spec.schemas` be shareable across manifests (a `Schema` kind) later?
 
 ## Decision
+
+2026-12-26 ([D26](../docs/decisions.md#d26-v1-is-the-stable-api-version)): `v1`, the stable API version, has the content of `v1alpha5`. The applied part of this AEP is `Final`; a later change to it has to be backwards-compatible or goes to `v2alpha1`. The external review has not happened; its findings are handled as errata or clarifications of `v1` where they are compatible.
 
 **Accepted by lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5) on 2026-12-26**, in the form written into the `v1alpha5` draft, without the external review of aep-process 5.1 (recorded exception). Reviews are still invited; findings are handled as errata of the draft or as new AEPs. Applied: `spec.schemas`, the AWP schema subset with its limits, `outputs[].schema`, `onInvalid`, the typing rules of the amendment (items 1, 2 and 4, and field access in expressions, item 3), the reason `handoffInvalid` and the event `handoff.invalid` (with `direction` `output` or `args`). The arguments of a tool step get `argsSchema` (AEP-0012). **Not applied:** the step field `input` with `from` and `schema`, because `input` is the payload of input steps since `v1alpha3`; it needs a new name and stays proposed. The semantic rule codes are `handoff.schema-keyword`, `handoff.schema-ref`, `handoff.schema-recursion`, `handoff.schema-limits`, `handoff.schema-pattern`, `expr.field-access-without-schema` and `expr.field-not-in-schema`; the section is 5.9 (5.8 is human input).
 

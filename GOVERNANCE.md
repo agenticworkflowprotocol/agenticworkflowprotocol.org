@@ -76,7 +76,8 @@ that no single organization holds a majority of maintainers once the specificati
   one organisation, an external one ([aep-process 5.1](docs/aep-process.md#51-review-before-acceptance)).
   The only exceptions are the recorded lead decisions D19 (AEP-0022), D22 (AEPs 0015 to 0020),
   D23 (AEPs 0001 and 0028) and D25 (AEPs 0003 in part, 0012, 0029, 0030, 0032 and 0033), each
-  limited to the AEPs it names.
+  limited to the AEPs it names. Decision D26 published `v1` with these AEPs in it before their
+  external review; it accepts no further AEP.
 - If consensus cannot be reached, the maintainers decide by simple majority; the project lead
   breaks ties.
 
@@ -85,6 +86,14 @@ that no single organization holds a majority of maintainers once the specificati
 - API versions follow the Kubernetes-style maturity levels: `v1alphaN` (unstable, may change
   incompatibly), `v1betaN` (feature-complete for the version, changes only with a migration path),
   `v1` (stable, only backwards-compatible additions).
+- The current version is `v1`, the stable API version. It has the content of `v1alpha5`. The
+  project lead published it on 2026-12-26 as a recorded exception to the promotion criteria of
+  [aep-process 6.1](docs/aep-process.md#61-api-versions): without a beta phase, without two
+  independent implementations with published conformance statements, without a runtime
+  conformance test suite and without a Final Comment Period
+  ([decision D26](docs/decisions.md#d26-v1-is-the-stable-api-version)). The criteria that were
+  not met remain goals. The alpha versions `v1alpha1` to `v1alpha5` stay published and are not
+  changed any more.
 - A published API version is never changed incompatibly. Incompatible changes require a new API
   version.
 - For document structure (field names, types, required fields, closed objects) the JSON Schema of
@@ -96,8 +105,9 @@ that no single organization holds a majority of maintainers once the specificati
 ## Conformance claims
 
 An implementation may state that it conforms to AWP only for the profiles and API version it
-actually implements, for example "conforms to AWP `v1alpha1` profiles core and audit". During
-alpha, a statement about documents only ("AWP `v1alpha1` schema conformant (alpha)") needs a
+actually implements, for example "conforms to AWP `v1` profiles core and audit". No
+implementation has published such a statement for `v1` so far. For the alpha versions, a
+statement about documents only ("AWP `v1alpha1` schema conformant (alpha)") needs a
 passing public CI run of the conformance suite against the implementation's validator and real
 exports ([aep-process 7.0](docs/aep-process.md#70-self-declared-schema-conformance-during-alpha)). Rules for a
 formal conformance mark (test suite, self-certification, revocation) will be defined together with

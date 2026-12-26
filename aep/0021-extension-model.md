@@ -400,7 +400,7 @@ enforce their own compliance requirements. This proposal makes no compliance pro
 
 ## Alternatives
 
-- **Keep `extensions` maps** (current draft): simple and familiar from OpenAPI, but not idiomatic
+- **Keep `extensions` maps** (the form of `v1alpha3` and later, including `v1`): simple and familiar from OpenAPI, but not idiomatic
   on Kubernetes and the reason for G09.
 - **`extensions` as a list of `{name, value}`** (like Dynamic Resource Allocation opaque config):
   better for server-side apply, but still a generic bag on every object.

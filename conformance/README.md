@@ -1,8 +1,8 @@
-# AWP conformance material (v1alpha1 to v1alpha5)
-This directory contains the first machine-readable conformance material for
-[AWP v1alpha1](../spec/v1alpha1/README.md), [v1alpha2](../spec/v1alpha2/README.md),
-[v1alpha3](../spec/v1alpha3/README.md), the current draft [v1alpha4](../spec/v1alpha4/README.md) and the
-next draft [v1alpha5](../spec/v1alpha5/README.md):
+# AWP conformance material (v1alpha1 to v1alpha5, v1)
+This directory contains the first machine-readable conformance material for the stable version
+[AWP v1](../spec/v1/README.md) and for the alpha versions [v1alpha1](../spec/v1alpha1/README.md),
+[v1alpha2](../spec/v1alpha2/README.md), [v1alpha3](../spec/v1alpha3/README.md),
+[v1alpha4](../spec/v1alpha4/README.md) and [v1alpha5](../spec/v1alpha5/README.md):
 manifests that a validator must accept or reject, an
 index describing the expected result, and a small reference checker. It tests **validators**
 (spec 11.1) and manifest rules. It is not a runtime test suite (spec 11.3 still describes
@@ -19,10 +19,11 @@ conformance statements as self-declarations).
 | `v1alpha3/` | The suite for `v1alpha3`, with the same layout (`valid/`, `invalid/`, `index.json`). Derived from the `v1alpha1` suite with `migrate.mjs`, plus cases for the document model of `v1alpha3`. | It also has the step iteration cases (`5.6.5-...`).
 | `v1alpha4/` | The suite for `v1alpha4`: the `v1alpha3` cases with apiVersion `v1alpha4` (digest cases recomputed), plus the cases for step conditions (`3.12-when-...`, `5.6.1-when-...`) and workflow steps (`5.6.6-...`). |
 | `v1alpha5/` | The suite for `v1alpha5`: the `v1alpha4` cases converted with `migrate` (digest cases recomputed, workflow steps pinned), plus the cases for tool steps (`5.6.7-...`), schemas (`5.9-...`, `3.9-field-...`), references (`3.13-...`), models (`5.4.3-...`, `6.1-...`, `7.4-...`), the policy syntax (`8.1-...`, `8.3-...`) and durations (`3.6-...`, `10.2-...`). |
-| `handoff-schemas.mjs`, `models.mjs`, `policy-syntax.mjs`, `references.mjs` | Semantic rules of `v1alpha5`, used by `semantic.mjs`: the AWP schema subset (spec 5.9), model objects and the kind `Model` (5.4.3, 6.1), match expressions and shorthands (8.1, 8.3), pinned references under the security profile (3.13). |
+| `v1/` | The suite for `v1`, the stable and current version: the `v1alpha5` cases with apiVersion `v1` (digest cases recomputed), 308 cases. |
+| `handoff-schemas.mjs`, `models.mjs`, `policy-syntax.mjs`, `references.mjs` | Semantic rules of `v1alpha5` and `v1`, used by `semantic.mjs`: the AWP schema subset (spec 5.9), model objects and the kind `Model` (5.4.3, 6.1), match expressions and shorthands (8.1, 8.3), pinned references under the security profile (3.13). |
 | `conditions.mjs` | Parser and static rules of step conditions (`when`, v1alpha4 spec 3.12), used by `semantic.mjs`. |
-| `migrate.mjs`, `migrate-v1alpha5.mjs` | Mechanical migration of a manifest of an older version to `v1alpha5`, or with `--to v1alpha4` to the current draft (from `v1alpha3` to `v1alpha4` only `apiVersion` changes; to `v1alpha5` also the policy syntax, the durations and the audit retention). |
-| `crd.mjs` | Generates the Kubernetes CustomResourceDefinitions in `schema/crd/` from `schema/awp.v1alpha3.json`, `schema/awp.v1alpha4.json` and `schema/awp.v1alpha5.json` and checks that they are current. |
+| `migrate.mjs`, `migrate-v1alpha5.mjs` | Mechanical migration of a manifest of an alpha version to `v1`, or with `--to v1alpha4` or `--to v1alpha5` to that alpha version (from `v1alpha3` to `v1alpha4` only `apiVersion` changes; to `v1alpha5` and `v1` also the policy syntax, the durations and the audit retention; from `v1alpha5` to `v1` only `apiVersion`). |
+| `crd.mjs` | Generates the Kubernetes CustomResourceDefinitions in `schema/crd/` from `schema/awp.v1alpha3.json`, `schema/awp.v1alpha4.json`, `schema/awp.v1alpha5.json` and `schema/awp.v1.json` (`v1` is the storage version) and checks that they are current. |
 
 ## Run
 
@@ -34,7 +35,9 @@ npm test          # node conformance/awp-check.mjs run
 `npm test` validates every case of every suite, checks that every file in `valid/` and `invalid/`
 is indexed, validates the manifest examples of the specification (`spec/<version>/examples/`),
 checks that the examples and the valid cases of every older version still validate after
-`migrate` to `v1alpha5` (`migrate:` cases) and to `v1alpha4` (`migrate-to-v1alpha4:` cases), so older versions stay convertible (digests are not verified there, and pins that only the security profile of `v1alpha5` requires are reported as notes) and checks that the generated CustomResourceDefinitions
+`migrate` to `v1` (`migrate:` cases), to `v1alpha5` (`migrate-to-v1alpha5:` cases) and to `v1alpha4`
+(`migrate-to-v1alpha4:` cases), so older versions stay convertible (digests are not verified there,
+and pins that only the security profile of `v1alpha5` and `v1` requires are reported as notes) and checks that the generated CustomResourceDefinitions
 are current. The checker selects the schema by
 `apiVersion`. It prints `PASS`/`FAIL` per case and exits with `1` if anything fails.
 `node conformance/awp-check.mjs run --json` prints the same result as JSON.
@@ -45,10 +48,12 @@ Check single files:
 node conformance/awp-check.mjs check [--profiles core,mcp] [--verify-digest] [--json] manifest.yaml
 ```
 
-Migrate a file of an older version to `v1alpha5`, or with `--to v1alpha4` to the current draft (YAML on stdout, review notes on stderr):
+Migrate a file of an alpha version to `v1` (the default target), or with `--to v1alpha4` or
+`--to v1alpha5` to that alpha version (YAML on stdout, review notes on stderr):
 
 ```sh
-node conformance/awp-check.mjs migrate manifest.yaml > manifest.v1alpha5.yaml
+node conformance/awp-check.mjs migrate manifest.yaml > manifest.v1.yaml
+node conformance/awp-check.mjs migrate --to v1alpha5 manifest.yaml > manifest.v1alpha5.yaml
 node conformance/awp-check.mjs migrate --to v1alpha4 manifest.yaml > manifest.v1alpha4.yaml
 ```
 

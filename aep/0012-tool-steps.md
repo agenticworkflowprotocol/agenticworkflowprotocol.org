@@ -7,10 +7,10 @@
 | **Authors** | AI agent on behalf of @agenticworkflowprotocol |
 | **Shepherd** | Project lead (proposed; not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
-| **Status** | Accepted (lead decision D25) |
+| **Status** | Final (accepted by lead decision D25; part of the stable API version `v1` since [D26](../docs/decisions.md#d26-v1-is-the-stable-api-version), without the external review of D16) |
 | **Reviewer roles needed** | runtime implementer, security reviewer, MCP practitioner. None identified yet; an external review is required before `Accepted` ([aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)). |
 | **Owner decisions** | [D18](../docs/decisions.md#d18-implementation-experience-goes-into-aeps-and-implementer-guidance) (2026-11-18) |
-| **Target API version** | `v1alpha5` (in the draft, spec section 5.6.7) |
+| **Target API version** | `v1alpha5` and `v1` (in both, spec section 5.6.7) |
 | **Profiles affected** | `core` (step type), `mcp` (tool steps on MCP tools) |
 | **Created** | 2026-11-18 |
 | **Discussion** | issue to be opened |
@@ -253,6 +253,8 @@ exists.
 3. Should outputs be selectable from the tool result with a path (for example `from: content.0.text`)?
 
 ## Decision
+
+2026-12-26 ([D26](../docs/decisions.md#d26-v1-is-the-stable-api-version)): `v1`, the stable API version, has the content of `v1alpha5`. This AEP is `Final`; a later change to it has to be backwards-compatible or goes to `v2alpha1`. The external review has not happened; its findings are handled as errata or clarifications of `v1` where they are compatible.
 
 **Accepted by lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5) on 2026-12-26**, in the form written into the `v1alpha5` draft, without the external review of aep-process 5.1 (recorded exception). Reviews are still invited; findings are handled as errata of the draft or as new AEPs. Deviations of the draft from the text above: a tool step names **no agent** (open question 1 is answered: `agent` is not a field of a tool step; the workflow's permissions apply, and a tool step exposes its tool to no agent); `tool.server` names a server of `spec.mcpServers` directly; `argsSchema` validates the rendered arguments (with AEP-0003); a tool step that declares exactly one output receives the whole result (structured content, else text), several outputs take the members of the structured content; a single expression keeps its JSON type for inputs and for outputs with a schema, an output without a schema is text. The semantic rules `step.tool-not-exposed` and `step.tool-agent-not-inline` do not exist. Open questions 2 and 3 stay open.
 

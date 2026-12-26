@@ -7,10 +7,10 @@
 | **Authors** | @agenticworkflowprotocol |
 | **Shepherd** | to be assigned (not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
-| **Status** | Accepted (lead decision D25) |
+| **Status** | Final (accepted by lead decision D25; part of the stable API version `v1` since [D26](../docs/decisions.md#d26-v1-is-the-stable-api-version), without the external review of D16) |
 | **Reviewer roles needed** | runtime implementer (Kubernetes operator), runtime implementer (non-Kubernetes), security reviewer |
 | **Reviewers** | none yet |
-| **Target API version** | `v1alpha5` (in the draft, spec section 3.13) |
+| **Target API version** | `v1alpha5` and `v1` (in both, spec section 3.13) |
 | **Profiles affected** | `core` (reference form and resolution), `security` (pins), `audit` (recorded resolution) |
 | **Created** | 2026-11-27 |
 | **Discussion** | issue to be opened |
@@ -384,6 +384,8 @@ No implementation of this AEP exists at the time of writing. `WorkflowRun.spec.w
    policies the platform attaches with `targetRefs`?
 
 ## Decision
+
+2026-12-26 ([D26](../docs/decisions.md#d26-v1-is-the-stable-api-version)): `v1`, the stable API version, has the content of `v1alpha5`. This AEP is `Final`; a later change to it has to be backwards-compatible or goes to `v2alpha1`. The external review has not happened; its findings are handled as errata or clarifications of `v1` where they are compatible.
 
 **Accepted by lead decision [D25](../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5) on 2026-12-26**, in the form written into the `v1alpha5` draft, without the external review of aep-process 5.1 (recorded exception). Reviews are still invited; findings are handled as errata of the draft or as new AEPs. Answers to the open questions: 1. one reason `referenceNotFound`, workflow steps keep `workflowNotFound`; 2. ranges stay allowed in `workflow.version` as assertions; 3. open; 4. entries of `policies.include` need no pin under the `security` profile for now. `promptRef` follows the rules with opaque `name` and `version` until prompts are a kind (AEP-0005); `Playbook` joins rule 4 when AEP-0006 is applied. The proposed decision is recorded in D25. Runtime feedback question 13: the change to AEP-0028 is part of this AEP in `v1alpha5`, not an erratum of `v1alpha4`.
 

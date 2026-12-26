@@ -11,7 +11,10 @@
 > a proposal: no conformance mark exists, and no implementation has been certified or has received
 > a mark. No AEP has been accepted through the full process yet; AEP-0022, AEPs 0015 to 0020 and
 > AEPs 0001 and 0028 are accepted by the recorded lead decisions D19, D22 and D23, and AEPs 0003
-> (in part), 0012, 0029, 0030, 0032 and 0033 by D25 (section 5.1, rule 1). Nothing here is a
+> (in part), 0012, 0029, 0030, 0032 and 0033 by D25 (section 5.1, rule 1). The stable API version
+> `v1` was published by lead decision
+> [D26](decisions.md#d26-v1-is-the-stable-api-version) as a recorded exception to the promotion
+> criteria of section 6.1 (rules 3 and 4); the criteria stand for later promotions. Nothing here is a
 > compliance promise: AWP provides machine-readable governance primitives that can help
 > organizations implement and enforce their own compliance requirements; compliance depends on the
 > implementation, organizational controls and applicable regulatory requirements.
@@ -94,7 +97,7 @@ Accepted or Final -> Superseded (by a later AEP)
 | `Final Comment Period` (FCP) | A maintainer announces the FCP in the issue with a proposed outcome (accept, reject, defer). Lasts **at least 10 working days**. | No unresolved objection from a maintainer at the end of the FCP. A substantive new objection restarts the FCP. |
 | `Accepted` | The change is agreed for a named target API version. | Normative text, schema changes and conformance test cases are merged into the target version. |
 | `Implemented` | The change is part of a published draft of the target API version. | The target API version is published as `v1betaN` or `v1`. |
-| `Final` | The change is part of a beta or stable API version. | - |
+| `Final` | The change is part of a beta or stable API version (since D26: the AEPs that are in `v1`). | - |
 | `Withdrawn` | The author withdrew it. | - |
 | `Rejected` | The maintainers decided against it; the reason is recorded in the AEP. | - |
 | `Deferred` | Not now; may be resumed as `Draft` later. | - |
@@ -144,7 +147,9 @@ Decided on 2026-10-10 ([decision log D16](decisions.md#d16-external-reviewer-bef
    0028) and [D25](decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5)
    (AEPs 0003 in part, 0012, 0029, 0030, 0032 and 0033). They do not
    change this rule for any other AEP; reviews of the excepted AEPs are still invited and handled
-   as errata.
+   as errata. [D26](decisions.md#d26-v1-is-the-stable-api-version) accepts no AEP; it published
+   `v1` with the excepted AEPs in it, so a review finding that needs an incompatible change can
+   only be applied in a later major API version.
 2. **Shepherd and reviewer are not the author.** The shepherd MUST NOT be listed as an author of
    the AEP. Before the Final Comment Period starts, at least one **reviewer** records a review in
    the AEP's pull request or issue (approval, or the objections that remain open). The reviewer
@@ -216,6 +221,16 @@ Proposed rules:
    two independent implementations per included profile; a migration tool or documented
    conversion from the last beta. Profiles without two implementations stay optional or move to
    the next version.
+
+   **Recorded exception.** `v1` was not promoted under rules 3 and 4. The project lead published
+   it on 2026-12-26 with the content of `v1alpha5`
+   ([decision D26](decisions.md#d26-v1-is-the-stable-api-version)): without a beta phase, without
+   six months without incompatible change, without two independent implementations with
+   published conformance statements, without a runtime conformance test suite per profile,
+   without the external review of the AEPs applied by D25 and without an FCP. The reason given is
+   that tools and integrations need a fixed `apiVersion`. Rules 1, 2 and 6 apply to `v1` in full
+   from its publication. The criteria that were not met remain goals and are tracked; rules 3
+   and 4 stand for every later promotion.
 5. **Support windows.** Runtimes MAY support several API versions ([spec 14](../spec/v1alpha1/README.md#14-versioning)).
    The project recommends that runtimes keep supporting the previous beta for at least six
    months after the next beta or `v1` is published. Alpha versions get no support window.
@@ -225,8 +240,11 @@ Proposed rules:
 
 ### 6.2 Published versions are frozen
 
-- An API version is a **draft** while its text carries the draft status (today: `v1alpha1`, `v1alpha2`, `v1alpha3`, `v1alpha4`, the current draft since D24, and `v1alpha5`, the next draft since D25).
-  Drafts may change through AEPs and editorial pull requests.
+- An API version is a **draft** while its text carries the draft status. Since
+  [D26](decisions.md#d26-v1-is-the-stable-api-version) no version is a draft: `v1` is the stable
+  and current version, and the alpha versions `v1alpha1` to `v1alpha5` stay published unchanged
+  and get no further changes. `v1` changes only as section 6.1 allows (rules 1, 2 and 6); a
+  draft of a later version (`v2alpha1`) may change through AEPs and editorial pull requests.
 - When an API version is **published** (a repository release marks it as published), its
   normative text, JSON Schema `$id` and conformance requirements are frozen. Afterwards only
   **errata** are allowed: corrections that do not change which manifests are valid and do not add
