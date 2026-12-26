@@ -10,7 +10,7 @@
 | **Status** | Draft |
 | **Reviewer roles needed** | runtime implementer (Kubernetes operator), runtime implementer (non-Kubernetes), workflow author with production experience |
 | **Reviewers** | none yet |
-| **Target API version** | `v1` (compatible additions; one clarification, marked) |
+| **Target API version** | `v1` (optional additions; the rules for a stopped execution are requirements only for workflows that declare `finally`) |
 | **Profiles affected** | `core`, `audit` |
 | **Created** | 2026-12-26 |
 | **Discussion** | issue to be opened |
@@ -19,13 +19,15 @@
 
 ## Summary
 
-In `v1` nothing runs after a step has failed: every dependent step is skipped and the execution
-ends. A workflow cannot roll back, notify anybody or write a report when it fails, is cancelled or
-runs out of budget. This AEP adds `spec.finally`, a set of steps that run when the steps of
-`spec.workflow` have ended, however they ended, with a budget of their own. It adds the references
+In `v1` no step can react to a failure: every step that depends on a failed step is skipped, and
+the execution fails. A workflow cannot roll back, notify anybody or write a report when it fails,
+is cancelled or runs out of budget. This AEP adds `spec.finally`, a set of steps that run when
+the steps of `spec.workflow` have ended, however they ended, with a budget of their own. It adds
+the references
 `steps.<id>.status`, `execution.status` and `execution.reason` to conditions, so that these steps
 can decide what to do, and an alternative in expressions (`a || b`), so that two branches can be
-joined. It also states what happens to running and waiting steps when an execution is stopped.
+joined. For a workflow that declares `finally` it states what happens to running and waiting
+steps when the execution is stopped; for every other workflow the same table is a recommendation.
 
 ## Motivation
 
@@ -84,7 +86,7 @@ and nothing is said for a cancellation, a time limit or steps that wait for a pe
 | Field | Type | Req. | Description |
 | ----- | ---- | ---- | ----------- |
 | `steps` | list | yes | Steps, with the fields of [section 5.6.1](../spec/v1/README.md#561-common-step-fields); at least one, at most 16. Step ids are unique across `spec.workflow` and `finally.steps`. |
-| `budget` | object | yes | Budget of the finally phase ([section 5.7](../spec/v1/README.md#57-budgets-and-resources)). `maxDuration` is REQUIRED. |
+| `budget` | object | yes | Budget of the finally phase ([section 5.7](../spec/v1/README.md#57-budgets-and-resources)). `maxDuration` is REQUIRED. `maxCostUsd` is REQUIRED when `steps` contains an agent step or a workflow step. |
 | `extensions` | object | no | Extension fields. |
 
 1. **When.** The finally phase starts when no step of `spec.workflow` is `pending`, `running`,
@@ -100,39 +102,57 @@ and nothing is said for a cancellation, a time limit or steps that wait for a pe
    not succeed has no value; item 9 of section 5.6.3 applies (guard with `exists()` or use an
    alternative, below).
 4. **Budget.** Usage of the finally phase counts against `finally.budget` only. It does not count
-   against `spec.budget`, and an exhausted `spec.budget` does not stop it. Runtimes MAY enforce
-   stricter limits ([section 5.7](../spec/v1/README.md#57-budgets-and-resources)); a platform
-   ceiling for `finally.budget` rejects the manifest and never shortens the phase silently.
+   against `spec.budget`, and an exhausted `spec.budget` does not stop it. A platform MAY set a
+   ceiling for `finally.budget`; a manifest above the ceiling is rejected, and a runtime never
+   shortens the phase of an execution it accepted. When `finally.budget` is exhausted, the phase
+   ends as failed: running finally steps become `cancelled`, the others `skipped`.
 5. **Governance.** Permissions, policies, approvals, data policy and audit apply to finally steps
    as to all others. An approval or input step is allowed; its waiting time counts against
    `finally.budget.maxDuration`.
 6. **Result.** The status of the execution is decided by the steps of `spec.workflow`
-   (section 5.6.3 item 7), with one addition: an execution whose main steps succeeded and whose
-   finally phase failed is `failed` with reason `finallyFailed`. The terminal event of the
-   execution (`workflow.completed`, `workflow.failed`, `workflow.cancelled`) is emitted after the
-   finally phase and carries `data.finally` (`succeeded`, `failed`, `stopped`). While the phase
-   runs, `WorkflowRun.status.phase` is `finalizing`.
-7. **Stopping.** When an execution is cancelled or stopped by a limit, the runtime MUST stop the
-   steps of `spec.workflow` before the finally phase starts:
+   (section 5.6.3 item 7) before the finally phase starts; `execution.status` (below) shows it.
+   Outputs of the workflow ([AEP-0038](0038-fan-out-and-results.md)) are evaluated before the
+   finally phase as well, and an output that fails its schema makes the execution, and
+   `execution.status`, `failed`. The finally phase changes this result in two cases only:
+   - The finally phase **failed**: a finally step has the status `failed`, or `skipped` with
+     reason `dependencyFailed`, or `finally.budget` was exhausted. An execution whose main steps
+     succeeded is then `failed` with reason `finallyFailed`, and it has no outputs. An execution
+     that had failed or was cancelled keeps its status and reason.
+   - The finally phase was **stopped** by a cancellation (rule 8): the execution is `cancelled`,
+     whatever the main steps decided.
+
+   The terminal event of the execution (`workflow.completed`, `workflow.failed`,
+   `workflow.cancelled`) is emitted after the finally phase and carries `data.finally`
+   (`succeeded`, `failed`, `stopped`). While the phase runs, `WorkflowRun.status.phase` is
+   `finalizing`.
+7. **Stopping.** When an execution of a workflow that declares `finally` is cancelled or stopped
+   by a limit, the runtime MUST stop the steps of `spec.workflow` before the finally phase starts:
 
    | Step is | Becomes |
    | ------- | ------- |
    | `running` | `cancelled`; the runtime stops the attempt. An action in flight may or may not have taken effect; the runtime records the `tool.requested` without a `tool.executed`. |
-   | `waitingForApproval`, `waitingForInput` | `cancelled`; the open request is closed (`approval.expired` or `input.expired` with `reason: executionStopped`). |
+   | `waitingForApproval`, `waitingForInput` | `cancelled`; the open request is closed: `approval.expired` with `reason: executionStopped`, or `input.expired` with `outcome: stopped` (events below). |
    | `pending` | `skipped` with the new reason `executionStopped`. |
    | an item run of `forEach` | as above per item; the iterating step is `cancelled`. |
-   | a workflow step with `wait: true` | `cancelled`; the child execution is cancelled ([section 5.6.6](../spec/v1/README.md#566-workflow-steps) item 9) and runs its own finally phase first. The parent waits for it, at most for the child's `finally.budget.maxDuration`. |
+   | a workflow step with `wait: true` | `cancelled`; the child execution is cancelled ([section 5.6.6](../spec/v1/README.md#566-workflow-steps) item 9) and runs its own finally phase first. The parent waits for it, at most for the child's `finally.budget.maxDuration`. The usage of the child's finally phase counts against the child's `finally.budget` and against no budget of the parent. |
 
-   When a step fails without the execution being stopped, steps that do not depend on it keep
-   running (section 5.6.3 item 5 already says which steps are skipped); the finally phase starts
-   when they have ended. **This table is also proposed as a clarification of `v1` for workflows
-   without `finally`**: it defines statuses the text leaves open and changes no rule that exists.
+   When a step of such a workflow fails without the execution being stopped, steps that do not
+   depend on it keep running (section 5.6.3 item 5 says which steps are skipped); the finally
+   phase starts when they have ended.
+
+   **Workflows without `finally`.** For them nothing changes in `v1`: the text leaves these
+   statuses open, says "SHOULD cancel running steps" for a budget stop (section 5.7) and names
+   two skip reasons only. A runtime SHOULD follow the table for them too, without the reason
+   `executionStopped` and the new event data, which are defined for workflows with `finally`.
+   Making the table a requirement for every workflow is a change for `v2alpha1`.
 8. **Cancelling the finally phase.** A cancellation that arrives during the finally phase stops
    it: running finally steps become `cancelled`, `data.finally` is `stopped`. A runtime MUST
-   record the actor of each cancellation. The first cancellation of an execution never skips the
-   finally phase.
-9. `forEach` and `type: workflow` are allowed in `finally.steps`. A child execution started from
-   a finally step counts against `finally.budget`.
+   record the actor of each cancellation. A cancellation that stops the main steps never skips
+   the finally phase.
+9. `forEach` and `type: workflow` are allowed in `finally.steps`. The usage of a child execution
+   started from a finally step (cost and duration, section 5.6.6 rule 5) counts against
+   `finally.budget`; the finally phase of that child counts against the child's own
+   `finally.budget`.
 10. `finally` belongs to the `core` profile. A runtime that does not support it MUST reject a
     manifest that uses it (fail closed).
 
@@ -143,8 +163,8 @@ New references, allowed in `when` only:
 | Reference | Value |
 | --------- | ----- |
 | `steps.<step-id>.status` | `succeeded`, `failed`, `skipped`, `cancelled` (strings). |
-| `steps.<step-id>.reason` | The reason of a `failed` or `skipped` step (for example `condition`, `dependencyFailed`, `budgetExceeded`, `childFailed`, `approvalExpired`); no value otherwise. |
-| `execution.status` | In `finally.steps` only: `succeeded`, `failed` or `cancelled`, as decided by the steps of `spec.workflow`. |
+| `steps.<step-id>.reason` | The reason of a `failed` or `skipped` step (for example `condition`, `dependencyFailed`, `conditionError`, `budgetExceeded`, `childFailed`); no value otherwise. |
+| `execution.status` | In `finally.steps` only: `succeeded`, `failed` or `cancelled`, as decided before the finally phase starts (rule 6). |
 | `execution.reason` | In `finally.steps` only: the reason of a failed execution (for example `budgetExceeded`); no value otherwise. |
 
 - In a step of `spec.workflow`, `steps.<step-id>.status` MUST name a step the step depends on
@@ -154,6 +174,10 @@ New references, allowed in `when` only:
   on.
 - The static rules and limits of section 3.12 apply. A status is compared as a string; comparing
   it with a value that is no status is not an error (the values of failure reasons are open).
+- `steps.<step-id>.status` is the status of the step. It is not the output `status` of a workflow
+  step (`steps.<step-id>.outputs.status`, the final status of the child execution). With
+  `onChildFailure: continue` ([AEP-0037](0037-child-executions.md)) the two differ: the step is
+  `succeeded` while the output is `failed`.
 
 ### Alternatives in expressions (section 3.9)
 
@@ -180,7 +204,9 @@ ${{ steps.translate.outputs.text || steps.draft.outputs.text }}
 | ---- | ------ |
 | `workflow.completed`, `workflow.failed`, `workflow.cancelled` | New `data.finally` when the workflow declares `finally`. `workflow.failed` gains the reason `finallyFailed`. |
 | `workflow.finalizing` | New type. The finally phase started. `data`: `status` and `reason` of the execution so far. |
-| `step.skipped` | New reason `executionStopped`. |
+| `step.skipped` | New reason `executionStopped`, for workflows that declare `finally`. |
+| `approval.expired` | New optional `data.reason`; the value `executionStopped` when rule 7 closed the request. Absent: the request reached its `timeout`, as today. |
+| `input.expired` | New value `stopped` of `data.outcome`, when rule 7 closed the request. |
 
 ## Examples
 
@@ -212,14 +238,13 @@ finally:
   steps:
     - id: rollback
       type: tool
-      when: steps.deploy.status == "succeeded" && !(exists(steps.verify.outputs.healthy) && steps.verify.outputs.healthy == "true")
+      when: steps.deploy.status == "succeeded" && !(exists(steps.verify.outputs.healthy) && steps.verify.outputs.healthy == true)
       tool: { server: deploy, name: rollout }
       args:
         service: "${{ inputs.service }}"
         image: "${{ steps.deploy.outputs.previousImage }}"
     - id: notify
       type: tool
-      dependsOn: [rollback]
       tool: { server: chat, name: postMessage }
       args:
         channel: releases
@@ -227,18 +252,24 @@ finally:
 ```
 
 The rollback runs when the rollout happened and nothing proved it healthy: verification failed,
-timed out, was cancelled, or reported `false`. `notify` depends on `rollback`, which may be
-skipped by its condition; a skipped dependency satisfies `dependsOn`.
+timed out, was cancelled, or reported `false`. The output `healthy` has no schema, so the text
+`true` is read as the boolean `true` (section 3.12); a comparison with the string `"true"` would
+never hold. `notify` does not depend on `rollback`: a failed rollback would skip it with
+`dependencyFailed`, in the case in which the message matters most. With the default
+`maxConcurrency` of 1 the runtime starts the two steps in list order (section 5.6.3 item 4).
 
 ## Schema changes
 
 - `WorkflowSpec.properties.finally` (`steps`, `budget` with `maxDuration` required, `extensions`).
+- Event data: `approval.expired` `reason`; `input.expired` `outcome: stopped`.
 - Expression pattern of section 3.9: up to four references joined with `||`.
 - `conformance/conditions.mjs`: the references `steps.<id>.status`, `steps.<id>.reason`,
   `execution.status`, `execution.reason`.
 - `WorkflowRunStatus.phase`: the value `finalizing`; step reason `executionStopped`.
 - Semantic rules: `finally.depends-on-main-step`, `finally.duplicate-step-id`,
-  `when.execution-status-outside-finally`, `expr.too-many-alternatives`.
+  `finally.budget-without-cost` (an agent or workflow step in `finally.steps` and no
+  `finally.budget.maxCostUsd`), `when.execution-status-outside-finally`,
+  `expr.too-many-alternatives`.
 
 ## Conformance impact
 
@@ -254,8 +285,17 @@ skipped by its condition; a skipped dependency satisfies `dependsOn`.
 
 Additive. `spec.finally`, the status references and `||` in expressions are rejected by the
 `v1` schema and checker today, so no valid manifest changes its meaning. A manifest that uses
-them is rejected by a runtime that does not know them. The table of rule 7 defines step statuses
-that `v1` leaves open; it is proposed as a clarification.
+them is rejected by a runtime that does not know them.
+
+The table of rule 7, the rule that independent steps keep running after a failure, the skip
+reason `executionStopped`, `reason` on `approval.expired` and the outcome `stopped` of
+`input.expired` are requirements for workflows that declare `finally` only. For a workflow
+without `finally` no requirement of `v1` changes: section 5.7 keeps its "SHOULD cancel running
+steps", a skipped step has the reasons `condition` and `dependencyFailed`, and the table is a
+recommendation. Making it a requirement for every workflow waits for `v2alpha1`.
+
+A consumer of events meets two new values in executions of workflows with `finally`: `stopped`
+in `input.expired` and `executionStopped` in `step.skipped`.
 
 ## Security considerations
 
@@ -263,8 +303,21 @@ that `v1` leaves open; it is proposed as a clarification.
   a way to keep acting after "stop". The phase is bounded by a required `maxDuration`, its steps
   are part of the reviewed manifest, approvals and policies apply, and a second cancellation
   stops it. A platform can set a ceiling for `finally.budget`.
-- A budget of its own means that an execution can cost more than `spec.budget`. The sum of both
-  budgets is the bound, and both are in the manifest.
+- A budget of its own means that an execution can cost more than `spec.budget`. For one
+  execution the bound is the sum of `spec.budget` and `finally.budget`, and both are in the
+  manifest. `maxCostUsd` is required in `finally.budget` as soon as the phase can invoke a model
+  or start a child, because an absent limit is unlimited (section 5.7) and the phase runs exactly
+  when the main budget is used up. A phase of tool, command, approval and input steps is bounded
+  by `maxDuration` and its other limits.
+- Child executions add to that bound. A cancelled child runs its own finally phase within its own
+  `finally.budget`, which no budget of the parent covers. The bound for a chain is the sum of the
+  `finally.budget` of every execution in it, at most 5 levels deep (section 5.6.6 rule 6); with a
+  fan-out over children ([AEP-0038](0038-fan-out-and-results.md)) it is multiplied by `maxItems`.
+  Every one of these budgets is in a reviewed manifest; a platform ceiling limits each.
+- **Limitation.** A runtime may cancel executions when a pinned manifest changes, for example to
+  apply a tightened policy at once ([section 10.1](../spec/v1/README.md#101-execution-identity)).
+  The finally phase of such an execution still runs, pinned to the old manifests and the old
+  policy. An operator who needs the action to stop cancels a second time (rule 8).
 - Status references are decided by the runtime, not by a model. A condition such as
   `steps.review.status == "succeeded"` cannot be influenced by model output, unlike a condition on
   an output value.
@@ -307,9 +360,9 @@ No implementation of this AEP exists.
 3. An execution in which every step was skipped by condition succeeds (section 5.6.3 item 7).
    Should a workflow be able to state that at least one of a set of steps must run?
 4. Should `steps.<id>.status` be available as an expression (`${{ }}`) too, for messages?
-5. When a pinned manifest changes and the runtime cancels executions
-   ([section 10.1](../spec/v1/README.md#101-execution-identity)), the finally phase runs with the
-   pinned manifests. Is that the expected behaviour for a rollback?
+5. A finally step can depend on another finally step only if that step must succeed. Should a
+   finally step be able to read the status of a finally step it does not depend on, so that a
+   message can say whether the rollback worked?
 
 ## Decision
 
