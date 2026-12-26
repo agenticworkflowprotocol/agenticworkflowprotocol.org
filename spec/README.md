@@ -68,6 +68,10 @@ later version or rejected.
 | [0032](../aep/0032-policy-syntax.md) | Policy syntax: enums instead of booleans, match expressions | Final (lead decisions D25, D26) | in `v1alpha5` and `v1` |
 | [0033](../aep/0033-durations.md) | Durations in the Go and Kubernetes format | Final (lead decisions D25, D26) | in `v1alpha5` and `v1` |
 | [0034](../aep/0034-http-apis.md) | HTTP APIs (`spec.httpApis`): REST endpoints declared in the manifest, called by tool steps | Final (lead decision D27) | in `v1` (addition, spec 14.6) |
+| [0035](../aep/0035-approval-integrity.md) | Approvals: what is approved, by whom, and what happens when nobody answers | Draft | `v1` (additions and clarifications); two items `v2alpha1` |
+| [0036](../aep/0036-steps-after-failure.md) | Steps that run when an execution ends (`finally`), step status in conditions, alternative references | Draft | `v1` (addition) |
+| [0037](../aep/0037-child-executions.md) | Child executions: environment, initiator, typed inputs and who may start a workflow | Draft | `v1` (additions and clarifications) |
+| [0038](../aep/0038-fan-out-and-results.md) | Fan-out over child workflows and tool steps, results of an execution, item failures | Draft | `v1` (addition) |
 
 The specification text is licensed under [CC BY 4.0](../LICENSE-SPEC); examples, schemas and
 code are licensed under [Apache-2.0](../LICENSE).
