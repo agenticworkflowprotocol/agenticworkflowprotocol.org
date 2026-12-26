@@ -77,7 +77,8 @@ that no single organization holds a majority of maintainers once the specificati
   The only exceptions are the recorded lead decisions D19 (AEP-0022), D22 (AEPs 0015 to 0020),
   D23 (AEPs 0001 and 0028) and D25 (AEPs 0003 in part, 0012, 0029, 0030, 0032 and 0033), each
   limited to the AEPs it names. Decision D26 published `v1` with these AEPs in it before their
-  external review; it accepts no further AEP.
+  external review; it accepts no further AEP. Decision D27 accepted AEP-0034 (HTTP APIs) as a
+  compatible addition to `v1`, again without the external review.
 - If consensus cannot be reached, the maintainers decide by simple majority; the project lead
   breaks ties.
 

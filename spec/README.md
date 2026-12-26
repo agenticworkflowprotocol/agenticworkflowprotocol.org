@@ -23,7 +23,9 @@ The following AWP Enhancement Proposals are in the status `Draft` or `Review` un
 decision. AEP-0022 (D19, since `v1alpha2`) and AEPs 0015 to 0020 (D22, since `v1alpha3`), AEPs
 0001 and 0028 (D23, since `v1alpha4`) and AEPs 0003 (in part), 0012, 0029, 0030, 0032 and 0033
 (D25, since `v1alpha5`) are accepted without the external review and are all part of `v1`
-([D26](../docs/decisions.md#d26-v1-is-the-stable-api-version)); none of the others is accepted. The open AEPs were written against an
+([D26](../docs/decisions.md#d26-v1-is-the-stable-api-version)). AEP-0034 (HTTP APIs) is the first
+addition to `v1` ([D27](../docs/decisions.md#d27-http-apis-are-the-first-addition-to-v1)), also
+without the external review; none of the others is accepted. The open AEPs were written against an
 alpha version, which the Target column still names; no alpha version changes any more. An open
 AEP that is taken up again targets `v1` if it is a backwards-compatible addition and `v2alpha1`
 otherwise ([decision log](../docs/decisions.md)). Apart from the recorded lead decisions, an AEP
@@ -65,6 +67,7 @@ later version or rejected.
 | [0031](../aep/0031-mcp-server-kind.md) | Kind `McpServer`: one object per MCP server, referenced by name | Draft | after AEP-0007 (D25) |
 | [0032](../aep/0032-policy-syntax.md) | Policy syntax: enums instead of booleans, match expressions | Final (lead decisions D25, D26) | in `v1alpha5` and `v1` |
 | [0033](../aep/0033-durations.md) | Durations in the Go and Kubernetes format | Final (lead decisions D25, D26) | in `v1alpha5` and `v1` |
+| [0034](../aep/0034-http-apis.md) | HTTP APIs (`spec.httpApis`): REST endpoints declared in the manifest, called by tool steps | Final (lead decision D27) | in `v1` (addition, spec 14.6) |
 
 The specification text is licensed under [CC BY 4.0](../LICENSE-SPEC); examples, schemas and
 code are licensed under [Apache-2.0](../LICENSE).

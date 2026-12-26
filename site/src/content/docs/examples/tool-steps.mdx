@@ -5,6 +5,7 @@ description: "Annotated workflow in which a model never reaches the ticket syste
 
 import { Code } from '@astrojs/starlight/components';
 import example from '../../../generated/examples/ticket-optimizer.workflow.yaml?raw';
+import httpExample from '../../../generated/examples/ticket-optimizer-http.workflow.yaml?raw';
 
 
 <Code code={example} lang="yaml" title="ticket-optimizer.workflow.yaml" />
@@ -20,4 +21,18 @@ import example from '../../../generated/examples/ticket-optimizer.workflow.yaml?
 - **`spec.permissions`**: default deny; the two actions of the tool steps are allowed for the workflow. A tool step is governed by the workflow's permissions and names no agent.
 - **`spec.budget`**: `maxToolCalls: 2` fits exactly the two tool steps.
 
-See [v1: what's new](/specification/v1-whats-new/), [Tool steps](/specification/v1/#567-tool-steps) and [Schemas](/specification/v1/#59-schemas).
+## The same workflow with a REST API instead of an MCP server
+
+The ticket system above sits behind an MCP server. If it only offers an HTTP API, the manifest can declare the requests itself with `spec.httpApis` (an addition to `v1`, [AEP-0034](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/aep/0034-http-apis.md)). No MCP server is needed.
+
+<Code code={httpExample} lang="yaml" title="ticket-optimizer-http.workflow.yaml" />
+
+- **`spec.httpApis`**: the API `jira` with its base URL, the credential (`auth.secretRef`, sent as a bearer token) and two operations. Host, method and path of every request are fixed in the manifest.
+- **`getTicket`**: `GET /issue/{id}`. The tool step fills the path parameter `id` and the query parameter `fields`; the runtime percent-encodes both, so a value cannot add a path segment or a parameter.
+- **`writeTicket`**: `PUT /issue/{id}` with the argument `update` as JSON body. The id comes from step `read`, the body from the agent, and `argsSchema` is checked before the request.
+- **The tool steps are the same** as with MCP: `tool.server` names the API, `tool.name` the operation, and the permissions allow `jira.getTicket` and `jira.writeTicket`.
+- **What the runtime must do**: send the request only to the host of `baseUrl`, follow no redirect, keep the credential out of events and model input, and treat every status code outside `2xx` as a failed step.
+
+A tool step cannot pass an argument that the operation does not declare, and an agent cannot list an HTTP API as a tool source: the checker rejects both. No runtime executes HTTP APIs yet; the rules are in the specification and the reference checker.
+
+See [v1: what's new](/specification/v1-whats-new/), [Tool steps](/specification/v1/#567-tool-steps), [HTTP APIs](/specification/v1/#555-http-apis) and [Schemas](/specification/v1/#59-schemas).

@@ -19,7 +19,7 @@ conformance statements as self-declarations).
 | `v1alpha3/` | The suite for `v1alpha3`, with the same layout (`valid/`, `invalid/`, `index.json`). Derived from the `v1alpha1` suite with `migrate.mjs`, plus cases for the document model of `v1alpha3`. | It also has the step iteration cases (`5.6.5-...`).
 | `v1alpha4/` | The suite for `v1alpha4`: the `v1alpha3` cases with apiVersion `v1alpha4` (digest cases recomputed), plus the cases for step conditions (`3.12-when-...`, `5.6.1-when-...`) and workflow steps (`5.6.6-...`). |
 | `v1alpha5/` | The suite for `v1alpha5`: the `v1alpha4` cases converted with `migrate` (digest cases recomputed, workflow steps pinned), plus the cases for tool steps (`5.6.7-...`), schemas (`5.9-...`, `3.9-field-...`), references (`3.13-...`), models (`5.4.3-...`, `6.1-...`, `7.4-...`), the policy syntax (`8.1-...`, `8.3-...`) and durations (`3.6-...`, `10.2-...`). |
-| `v1/` | The suite for `v1`, the stable and current version: the `v1alpha5` cases with apiVersion `v1` (digest cases recomputed), 308 cases. |
+| `v1/` | The suite for `v1`, the stable and current version: the `v1alpha5` cases with apiVersion `v1` (digest cases recomputed), plus the cases for the additions to `v1` (HTTP APIs, spec 5.5.5): 368 cases. |
 | `handoff-schemas.mjs`, `models.mjs`, `policy-syntax.mjs`, `references.mjs` | Semantic rules of `v1alpha5` and `v1`, used by `semantic.mjs`: the AWP schema subset (spec 5.9), model objects and the kind `Model` (5.4.3, 6.1), match expressions and shorthands (8.1, 8.3), pinned references under the security profile (3.13). |
 | `conditions.mjs` | Parser and static rules of step conditions (`when`, v1alpha4 spec 3.12), used by `semantic.mjs`. |
 | `migrate.mjs`, `migrate-v1alpha5.mjs` | Mechanical migration of a manifest of an alpha version to `v1`, or with `--to v1alpha4` or `--to v1alpha5` to that alpha version (from `v1alpha3` to `v1alpha4` only `apiVersion` changes; to `v1alpha5` and `v1` also the policy syntax, the durations and the audit retention; from `v1alpha5` to `v1` only `apiVersion`). |
@@ -69,7 +69,7 @@ are event streams or records, not manifests) and `tests`. A test has:
 | `expect` | `valid` or `invalid`. |
 | `code` | For `invalid`: the diagnostic code a validator must report (`schema.<keyword>`, `yaml.*` or a [semantic code](../schema/README.md#semantic-validation-rules)). |
 | `path` | For `invalid`: JSON Pointer of the offending node; descendants also match. |
-| `profiles` | Profiles the validator supports for this case. Default: all six profiles. |
+| `profiles` | Profiles the validator supports for this case. Default: all profiles. |
 | `verifyDigest` | `true` if the validator must verify `metadata.integrity.digest` (spec 9.1). |
 
 Other implementations can use the index with their own validator: a case passes if the manifest is
