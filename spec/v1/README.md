@@ -2914,7 +2914,7 @@ carries over unchanged.
 | Expression-enabled fields end with `forEach.items` | Also `workflow.inputs` values ([section 3.9](#39-expressions)). |
 | Well-known actions without `workflow.start` | `workflow.start` ([section 5.5.3](#553-action-identifiers)). |
 | - | Event `step.skipped`; `workflow.started` of a child execution carries `parentExecutionId` and `parentStepId` ([section 10.4](#104-event-types)). |
-| CRDs serve `v1alpha3` | CRDs serve `v1alpha3` (storage), `v1alpha4` and `v1alpha5` ([section 3.10](#310-object-stores-and-kubernetes)). |
+| CRDs serve `v1alpha3` | CRDs serve `v1alpha3`, `v1alpha4`, `v1alpha5` and `v1`, with `v1` as the storage version ([section 3.10](#310-object-stores-and-kubernetes)). |
 
 ### 14.4 Changes from `v1alpha4`
 
@@ -2942,10 +2942,10 @@ labels are incompatible as well; `migrate` reports them.
 | Rule conditions: a map from attribute to an operator object with `in`, `notIn`, `equals`, `notEquals`, `gt`, `gte`, `lt`, `lte` | A list of match expressions `{key, operator, values}`; `equals` and `notEquals` are `in` and `notIn` with one value ([section 8.3](#83-conditions)). |
 | Durations with the units `ms`, `s`, `m`, `h`, `d`, `w`, `y` | Only `ms`, `s`, `m`, `h`, as Go, Kubernetes and CEL parse them ([section 3.6](#36-durations), [AEP-0033](../../aep/0033-durations.md)). |
 | `audit.retention.duration` (duration) | `audit.retention.days` (integer) ([section 10.2](#102-audit-configuration)). |
-| Kinds `Workflow`, `Agent`, `Policy`, `WorkflowRun` | Adds `Model`; the CRD `models` serves `v1alpha5` only. |
+| Kinds `Workflow`, `Agent`, `Policy`, `WorkflowRun` | Adds `Model`; the CRD `models` serves `v1alpha5` and `v1`. |
 
-`node conformance/awp-check.mjs migrate <file>` converts `v1alpha1`, `v1alpha2`, `v1alpha3` and
-`v1alpha4` manifests to `v1alpha5` (`--to v1alpha4` keeps the former target). From `v1alpha4` it
+`node conformance/awp-check.mjs migrate <file>` converts a manifest of every alpha version to `v1`
+(`--to v1alpha5` and `--to v1alpha4` select an alpha version as the target). From `v1alpha4` it
 changes `apiVersion` and:
 
 | `v1alpha4` | `v1alpha5` |
