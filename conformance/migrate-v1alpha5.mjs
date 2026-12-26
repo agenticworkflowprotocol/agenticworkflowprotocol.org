@@ -73,7 +73,11 @@ function migratePolicies(policies, notes) {
   }
   for (const group of ['git', 'pullRequest', 'merge', 'production']) {
     const target = group === 'merge' ? 'git' : group;
-    if (policies[group]?.extensions) set(target, 'extensions', { ...(out[target]?.extensions ?? {}), ...policies[group].extensions });
+    const extensions = policies[group]?.extensions;
+    if (!extensions) continue;
+    const clash = Object.keys(extensions).filter(key => out[target]?.extensions && key in out[target].extensions);
+    if (clash.length) notes.push(`spec.policies.${group}.extensions: ${clash.join(', ')} also exists in policies.${target}.extensions and replaced it; review`);
+    set(target, 'extensions', { ...(out[target]?.extensions ?? {}), ...extensions });
   }
   if (policies.include) out.include = policies.include;
   if (policies.extensions) out.extensions = policies.extensions;
@@ -81,10 +85,14 @@ function migratePolicies(policies, notes) {
 }
 
 /** `{attr: {in: [...], gt: v, extensions}}` -> one match expression per operator. */
-function migrateCondition(when) {
+function migrateCondition(when, ruleId, notes) {
   if (!isObj(when)) return when;
   return Object.entries(when).flatMap(([key, operators]) => {
     const { extensions, ...rest } = operators;
+    if (!Object.keys(rest).length) notes.push(`rule "${ruleId}": the condition on ${key} had no operator and was removed${extensions ? ' with its extensions' : ''}; review`);
+    for (const [operator, value] of Object.entries(rest)) {
+      if (Array.isArray(value) && !value.length) notes.push(`rule "${ruleId}": ${key} ${operator} has an empty list, which v1alpha5 rejects (values needs at least one entry); review`);
+    }
     return Object.entries(rest).map(([operator, value], i) => ({
       key,
       operator: OPERATOR_OF[operator] ?? operator,
@@ -106,6 +114,19 @@ function pinNotes(spec, notes) {
   });
 }
 
+const OBJECT_NAME_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/** v1alpha5 reference names are DNS-1123 labels like metadata.name (spec 3.13); migration cannot rename objects. */
+function referenceNameNotes(spec, notes) {
+  const check = (ref, where) => {
+    if (isObj(ref) && typeof ref.name === 'string' && !OBJECT_NAME_RE.test(ref.name)) {
+      notes.push(`${where}: the reference name "${ref.name}" is not a DNS-1123 label; v1alpha5 rejects it, use the metadata.name of the referenced object (spec 3.13)`);
+    }
+  };
+  (spec.agents ?? []).forEach(agent => { if (isObj(agent)) check(agent.ref, `agent "${agent.id}"`); });
+  (spec.policies?.include ?? []).forEach((ref, i) => check(ref, `spec.policies.include[${i}]`));
+}
+
 /**
  * Migrate one parsed v1alpha4 manifest. Returns { document, notes }; `notes` lists changes an
  * author should review.
@@ -117,9 +138,10 @@ export function migrateV1alpha4ToV1alpha5(doc) {
     if (isObj(spec.audit)) spec.audit = migrateAudit(spec.audit, notes);
     if (isObj(spec.policies)) spec.policies = migratePolicies(spec.policies, notes);
     pinNotes(spec, notes);
+    referenceNameNotes(spec, notes);
   }
   if (doc.kind === 'Policy' && Array.isArray(spec.rules)) {
-    spec.rules = spec.rules.map(rule => (isObj(rule) ? { ...rule, when: migrateCondition(rule.when) } : rule));
+    spec.rules = spec.rules.map(rule => (isObj(rule) ? { ...rule, when: migrateCondition(rule.when, rule.id, notes) } : rule));
   }
   return { document: { ...doc, apiVersion: V1ALPHA5, spec }, notes };
 }

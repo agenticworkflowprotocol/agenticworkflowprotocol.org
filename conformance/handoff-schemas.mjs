@@ -16,16 +16,69 @@ export const SCHEMA_LIMITS = Object.freeze({
 const VALUE_KEYWORDS = new Set(['type', 'enum', 'const', 'required', 'minItems', 'maxItems', 'uniqueItems', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', '$ref']);
 const ANNOTATIONS = new Set(['title', 'description', 'examples', 'default', '$comment']);
 const REF_RE = /^#\/spec\/schemas\/([A-Za-z][A-Za-z0-9_-]{0,62})$/;
-// Backreferences, lookaround, and a quantified group that itself contains a quantifier.
-const UNSAFE_PATTERN_RE = /\\[1-9]|\\k<|\(\?<?[=!]|\([^()]*[+*}][^()]*\)[+*{]/;
+const TYPES = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null']);
+const isCount = v => Number.isInteger(v) && v >= 0;
+const isNumber = v => typeof v === 'number' && Number.isFinite(v);
+const isText = v => typeof v === 'string';
+// What the value of each keyword must be. Subschemas are objects; only additionalProperties may be a boolean.
+const KEYWORD_VALUES = {
+  type: v => (isText(v) && TYPES.has(v)) || (Array.isArray(v) && v.length > 0 && v.every(t => TYPES.has(t)) && new Set(v).size === v.length),
+  enum: v => Array.isArray(v) && v.length > 0,
+  required: v => Array.isArray(v) && v.every(isText),
+  properties: v => isObj(v) && Object.values(v).every(isObj),
+  items: isObj,
+  additionalProperties: v => typeof v === 'boolean' || isObj(v),
+  anyOf: v => Array.isArray(v) && v.length > 0 && v.every(isObj),
+  minItems: isCount, maxItems: isCount, minLength: isCount, maxLength: isCount,
+  uniqueItems: v => typeof v === 'boolean',
+  pattern: isText,
+  minimum: isNumber, maximum: isNumber, exclusiveMinimum: isNumber, exclusiveMaximum: isNumber,
+  title: isText, description: isText, $comment: isText,
+  examples: Array.isArray,
+};
+
+/**
+ * Why a pattern is outside the subset (spec 5.9), or undefined: a backreference, lookaround, or a
+ * quantified group that contains a quantifier at any depth. Escapes and character classes are
+ * skipped, so `(a\+b)+` and `([+*]x)+` are fine.
+ */
+export function unsafePattern(pattern) {
+  const groups = [{ quantified: false }];
+  const isQuantifier = ch => ch === '*' || ch === '+' || ch === '?' || ch === '{';
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === '\\') {
+      const next = pattern[i + 1];
+      if (next >= '1' && next <= '9') return 'backreference';
+      if (next === 'k' && pattern[i + 2] === '<') return 'backreference';
+      i++;
+    } else if (ch === '[') {
+      for (i++; i < pattern.length && pattern[i] !== ']'; i++) if (pattern[i] === '\\') i++;
+    } else if (ch === '(') {
+      const head = pattern.slice(i + 1, i + 4);
+      if (/^\?(?:[=!]|<[=!])/.test(head)) return 'lookaround';
+      groups.push({ quantified: false });
+      if (head[0] === '?') i++;
+    } else if (ch === ')') {
+      const group = groups.length > 1 ? groups.pop() : { quantified: false };
+      const repeated = isQuantifier(pattern[i + 1] ?? '');
+      if (repeated && group.quantified) return 'quantified group that contains a quantifier';
+      if (group.quantified || repeated) groups.at(-1).quantified = true;
+      if (repeated) i++;
+    } else if (isQuantifier(ch)) {
+      groups.at(-1).quantified = true;
+    }
+  }
+  return undefined;
+}
 
 /** The schemas directly below a schema node, with the pointer parts that lead to them. */
 function childSchemas(node) {
   const children = [];
-  for (const [name, child] of Object.entries(isObj(node.properties) ? node.properties : {})) children.push([['properties', name], child]);
+  for (const [name, child] of Object.entries(isObj(node.properties) ? node.properties : {})) if (isObj(child)) children.push([['properties', name], child]);
   if (isObj(node.items)) children.push([['items'], node.items]);
   if (isObj(node.additionalProperties)) children.push([['additionalProperties'], node.additionalProperties]);
-  (Array.isArray(node.anyOf) ? node.anyOf : []).forEach((child, i) => children.push([['anyOf', i], child]));
+  (Array.isArray(node.anyOf) ? node.anyOf : []).forEach((child, i) => { if (isObj(child)) children.push([['anyOf', i], child]); });
   return children;
 }
 
@@ -34,8 +87,8 @@ function checkPattern(node, base, c) {
   const path = c.ptr(...base, 'pattern');
   if (!Number.isInteger(node.maxLength) || node.maxLength > SCHEMA_LIMITS.maxPatternLength) {
     c.err('handoff.schema-pattern', '5.9', path, `pattern needs maxLength of at most ${SCHEMA_LIMITS.maxPatternLength} on the same schema`);
-  } else if (UNSAFE_PATTERN_RE.test(node.pattern)) {
-    c.err('handoff.schema-pattern', '5.9', path, 'pattern MUST NOT use backreferences, lookaround or a quantified group that contains a quantifier');
+  } else if (unsafePattern(node.pattern)) {
+    c.err('handoff.schema-pattern', '5.9', path, `pattern MUST NOT use backreferences, lookaround or a quantified group that contains a quantifier (found: ${unsafePattern(node.pattern)})`);
   } else {
     try { new RegExp(node.pattern, 'u'); } catch { c.err('handoff.schema-pattern', '5.9', path, 'pattern is not a valid ECMA-262 regular expression'); }
   }
@@ -45,6 +98,7 @@ function checkNode(node, base, c) {
   for (const key of Object.keys(node)) {
     const known = VALUE_KEYWORDS.has(key) || ANNOTATIONS.has(key) || ['properties', 'items', 'additionalProperties', 'anyOf'].includes(key);
     if (!known) c.err('handoff.schema-keyword', '5.9', c.ptr(...base, key), `keyword "${key}" is not part of the AWP schema subset`);
+    else if (KEYWORD_VALUES[key] && !KEYWORD_VALUES[key](node[key])) c.err('handoff.schema-invalid', '5.9', c.ptr(...base, key), `the value of "${key}" is not valid for this keyword`);
   }
   if (node.$ref !== undefined) {
     const name = REF_RE.exec(typeof node.$ref === 'string' ? node.$ref : '')?.[1];

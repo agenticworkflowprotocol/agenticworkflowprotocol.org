@@ -581,7 +581,7 @@ Kubernetes `ObjectMeta`, so that object stores and deployment tools keep them in
 
 | Field | Type | Req. | Description |
 | ----- | ---- | ---- | ----------- |
-| `name` | string | yes | Name of the workflow, agent or policy ([section 3.4](#34-names-and-identifiers)). |
+| `name` | string | yes | Name of the workflow, agent, policy or model ([section 3.4](#34-names-and-identifiers)). |
 | `namespace` | string | no | Isolation scope in an object store ([section 3.10](#310-object-stores-and-kubernetes)). Usually set by the object store or the deployment tool, not by the author. |
 | `labels` | map of string | no | Labels for selection and grouping, in Kubernetes label syntax: a key is an optional DNS subdomain prefix and `/`, then a name of at most 63 characters (alphanumeric at both ends, `-`, `_` and `.` inside); a value has at most 63 characters of the same set and MAY be empty. |
 | `annotations` | map of string | no | Non-identifying metadata. Keys use the label key syntax; values are arbitrary strings. |
@@ -1374,7 +1374,7 @@ steps of a workflow hold the access, the agent steps between them only receive a
 | ----- | ---- | ---- | ----------- |
 | `tool.server` | string | cond. | REQUIRED for an MCP tool: name of an MCP server of `spec.mcpServers` ([section 5.5.1](#551-mcp-servers)). Absent: `tool.name` is a built-in tool of the runtime ([section 5.5.2](#552-tool-sources)). |
 | `tool.name` | string | yes | Tool name: the `name` of the MCP tool, or the name of the built-in tool. |
-| `args` | object | no | The arguments of the call, a JSON object. Every string value inside `args`, at any depth, is expression-enabled ([section 3.9](#39-expressions)). Default: no arguments. |
+| `args` | object | no | The arguments of the call, a JSON object. Every string value inside `args`, at any depth, is expression-enabled ([section 3.9](#39-expressions)); a `${{ }}` that is not one of the references of section 3.9 MUST be rejected. The rule on literal credential fields ([section 7.9](#79-secrets)) applies inside `args` too: a tool that needs a credential gets it from the `auth` of its server, not from an argument. Default: no arguments. |
 | `argsSchema` | object | no | Schema ([section 5.9](#59-schemas)) that the rendered arguments MUST satisfy. |
 
 1. **One action, no model.** A tool step performs exactly one action: `<server>.<name>` for an
@@ -1664,10 +1664,15 @@ Schema in the **AWP schema subset**:
   `minItems`, `maxItems`, `uniqueItems`, `minLength`, `maxLength`, `pattern`, `minimum`, `maximum`,
   `exclusiveMinimum`, `exclusiveMaximum`, `anyOf`, `$ref`, and the annotations `title`,
   `description`, `examples`, `default`, `$comment`. Any other keyword MUST be rejected.
+- Every schema and subschema is an object; only `additionalProperties` may also be a boolean. The
+  value of a keyword MUST have the form JSON Schema gives it (for example `type` one of `object`,
+  `array`, `string`, `number`, `integer`, `boolean`, `null` or a list of them, `required` a list of
+  strings, `properties` a map of schemas, `anyOf` a non-empty list of schemas).
 - `$ref` MUST have the form `#/spec/schemas/<name>` and MUST name an entry of `spec.schemas`. No
   remote references, no recursion (direct or indirect).
 - `pattern` MUST be accompanied by `maxLength` (at most 4096) and MUST NOT use backreferences,
-  lookaround or a quantified group that contains a quantifier.
+  lookaround or a quantified group that contains a quantifier at any depth (`*`, `+`, `?` and
+  `{...}` count as quantifiers).
 - Limits per schema: 32 KiB serialized, depth 12, 512 nodes, 128 properties per object, 128 enum
   values.
 - Validation semantics are those of JSON Schema draft 2020-12 for these keywords, without format
@@ -2919,14 +2924,15 @@ carries over unchanged.
 `v1alpha5` applies AEPs 0003 (in part), 0012, 0029, 0030, 0032 and 0033 (decision
 [D25](../../docs/decisions.md#d25-tool-steps-schemas-references-by-name-kind-model-policy-syntax-and-durations-start-v1alpha5)).
 Tool steps, schemas, references and the kind `Model` are additions; the policy syntax and the
-durations are incompatible and are converted by `migrate`.
+durations are incompatible and are converted by `migrate`. Reference names that are not DNS-1123
+labels are incompatible as well; `migrate` reports them.
 
 | `v1alpha4` | `v1alpha5` |
 | --- | --- |
 | Step types `agent`, `command`, `approval`, `input`, `workflow` | Adds `type: tool`: exactly one tool call with declared `args`, no model and no agent, governed by the workflow's permissions ([section 5.6.7](#567-tool-steps), [AEP-0012](../../aep/0012-tool-steps.md)). |
 | Outputs are untyped text | `outputs[].schema` and `onInvalid`, `argsSchema` of tool steps, named schemas in `spec.schemas`, reason `handoffInvalid`, event `handoff.invalid` ([section 5.9](#59-schemas), [AEP-0003](../../aep/0003-typed-handoffs.md)). |
 | Expressions end at `steps.<id>.outputs.<name>` | Field access `steps.<id>.outputs.<name>.<key>` on outputs with a schema; strings inside `args` are expression-enabled ([section 3.9](#39-expressions)). |
-| `agents[].ref`, `promptRef` and `policies.include[]` need a `version` | One reference form `{name, version?, digest?}`: the name resolves, `version` (exact SemVer) and `digest` are optional assertions ([section 3.13](#313-references), [AEP-0029](../../aep/0029-references-by-name.md)). |
+| `agents[].ref`, `promptRef` and `policies.include[]` need a `version`; the names of `agents[].ref` and `policies.include[]` may contain upper case and `_` | One reference form `{name, version?, digest?}`: the name resolves, `version` (exact SemVer) and `digest` are optional assertions. The name of a reference to an agent, a policy or a model is the `metadata.name` of that object, a DNS-1123 label (incompatible for other names; `migrate` reports them) ([section 3.13](#313-references), [AEP-0029](../../aep/0029-references-by-name.md)). |
 | References "SHOULD carry digests" under the `security` profile | Under `security`, references to agents, prompts and child workflows MUST carry `version` or `digest` (reason `referenceNotPinned`). |
 | `workflow.version` of a workflow step is a range that selects, default "current"; no digest | `workflow.version` is an assertion (exact version or range), new `workflow.digest`; the resolved child is recorded at the parent step ([section 5.6.6](#566-workflow-steps)). |
 | What a reference resolved to is recorded as digests of pinned manifests | `data.references` in `workflow.started`, `references` and `children` in the reproducibility record, `status.references` and `status.steps[].child` of a `WorkflowRun`. |
@@ -2955,6 +2961,7 @@ changes `apiVersion` and:
 | any shorthand `: true` | removed (it added no rule); reported as a note |
 | `<attribute>: { <op>: <value or list> }` | one expression per operator: `{ key: <attribute>, operator: <op>, values: [...] }` |
 | `equals: v`, `notEquals: v` | `operator: in`, `notIn` with `values: [v]` |
+| `ref.name`, `include[].name` that is not a DNS-1123 label | unchanged and reported as a note: the referenced object has a DNS-1123 `metadata.name` since `v1alpha3`, use that |
 | duration units `d`, `w`, `y` | hours: `1d` is `24h`, `1w` is `168h`, `1y` is `8760h`; `1w2d` becomes `216h` |
 | `audit.retention.duration` | `audit.retention.days`, rounded up because it is a minimum: `7y` becomes `2555`, `36h` becomes `2` |
 

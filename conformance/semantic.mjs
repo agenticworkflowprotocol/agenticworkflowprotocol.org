@@ -20,6 +20,9 @@ import { checkAgentReferencePins, checkWorkflowStepPin } from './references.mjs'
 export const KNOWN_PROFILES = ['core', 'governance', 'audit', 'security', 'mcp', 'a2a', 'interaction'];
 
 const EXPR_RE = /\$\{\{([\s\S]*?)\}\}/g;
+// The Expression pattern of the v1alpha5 schema. The strings inside the `args` of a tool step are
+// expression-enabled but not typed by the structural schema, so the same grammar is applied here.
+const EXPRESSION_V1ALPHA5_RE = /^(?:(?!\$\{\{)[\s\S]|\$\{\{ *(?:inputs\.[a-zA-Z][a-zA-Z0-9_-]{0,62}|steps\.[a-z][a-z0-9-]{0,62}\.outputs\.[^\s.{}$]+(?:\.[a-zA-Z0-9_-]{1,63})*|execution\.id|execution\.environment|forEach\.index|forEach\.item(?:\.[a-zA-Z0-9_-]{1,63})*) *\}\})*$/;
 const SECRET_FIELD_NAMES = new Set(['token', 'password', 'apiKey', 'secret', 'privateKey']);
 
 const esc = s => String(s).replace(/~/g, '~0').replace(/\//g, '~1');
@@ -429,7 +432,12 @@ export function semanticCheck(doc, opts = {}) {
         checkStepCondition({ text: s.when, path: ptr(...base, 'when'), stepId: s.id, stepIds, dependencies: closure(s.id), outputsOf, inputNames, err, warn });
       }
       if (s.type === 'workflow') checkWorkflowStepOutputs(s, base, err);
-      if (s.type === 'tool') forEachString(s.args ?? {}, [...base, 'args'], (text, parts) => checkExpr(text, ptr(...parts), s.id));
+      if (s.type === 'tool') {
+        forEachString(s.args ?? {}, [...base, 'args'], (text, parts) => {
+          if (!EXPRESSION_V1ALPHA5_RE.test(text)) err('expr.invalid-reference', '3.9', ptr(...parts), 'a ${{ }} expression in args is not one of the references of section 3.9');
+          else checkExpr(text, ptr(...parts), s.id);
+        });
+      }
       if (typeof s.command === 'string' && s.command.includes('${{')) {
         warn('lint.command-expression', '5.6.2', ptr(...base, 'command'), 'command is not expression-enabled; ${{ }} is passed literally. Use env.');
       }

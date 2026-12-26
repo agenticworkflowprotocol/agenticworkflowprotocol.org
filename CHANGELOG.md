@@ -17,14 +17,14 @@ API versions (`v1alpha1`, ...) are versioned separately, see [GOVERNANCE.md](GOV
 
 ### Added
 
-- **`v1alpha5`, the next draft** (decision D25; `v1alpha4` stays the current draft): `spec/v1alpha5/`, `schema/awp.v1alpha5.json`, the conformance suite `conformance/v1alpha5/` (294 cases) and the CRD `schema/crd/models.yaml`. It applies six AEPs, accepted by lead decision without the external review:
+- **`v1alpha5`, the next draft** (decision D25; `v1alpha4` stays the current draft): `spec/v1alpha5/`, `schema/awp.v1alpha5.json`, the conformance suite `conformance/v1alpha5/` (308 cases) and the CRD `schema/crd/models.yaml`. It applies six AEPs, accepted by lead decision without the external review:
   - **Tool steps** (`type: tool`, AEP-0012, spec 5.6.7): a step that calls exactly one tool with declared `args` and invokes no model. It names no agent and is governed by the workflow's permissions, so a workflow can read from and write to a system in tool steps while the agent between them has no tools.
   - **Schemas** (AEP-0003 in part, spec 5.9): `spec.schemas`, `outputs[].schema` with `onInvalid`, `argsSchema` on tool steps, field access `steps.<id>.outputs.<name>.<key>` in expressions, the reason `handoffInvalid` and the event `handoff.invalid`. The runtime validates; a provider's structured-output mode is only an optimisation.
   - **References by name** (AEP-0029, spec 3.13): one form `{name, version?, digest?}`; `version` and `digest` are optional assertions, the runtime records what it resolved, and the `security` profile requires pins for agents, prompts and child workflows. Workflow steps gain `workflow.digest`.
   - **Kind `Model`** (AEP-0030, spec 6.1): one object per model with limits, price, approval, defaults and profiles; `model.ref`, `model.profile`, `model.parameters`, `modelPolicy.requirements.modelRef`; every model invocation the runtime makes for an execution falls under model policy, data policy and budget. Supersedes AEP-0008 and revisits D10.
   - **Policy syntax** (AEP-0032, spec 8.1 and 8.3, incompatible): shorthands are enums (`git.push: deny`), rule conditions are match expressions `{key, operator, values}`.
   - **Durations** (AEP-0033, spec 3.6 and 10.2, incompatible): only `ms`, `s`, `m`, `h`; `audit.retention.days` replaces `audit.retention.duration`.
-- Reference checker: semantic rules for `v1alpha5` (`security.reference-pin`, `model.*`, `policy.*`, `handoff.schema-*`, `expr.field-*`); `awp-check.mjs migrate` converts every older version to `v1alpha5` (`--to v1alpha4` keeps the former target), and the suite checks both targets (1435 cases in total).
+- Reference checker: semantic rules for `v1alpha5` (`security.reference-pin`, `model.*`, `policy.*`, `handoff.schema-*`, `expr.field-*`, `expr.invalid-reference`); `awp-check.mjs migrate` converts every older version to `v1alpha5` (`--to v1alpha4` keeps the former target), and the suite checks both targets (1449 cases in total).
 - `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md` and the pull request template: a change to the specification, a schema or the conformance material comes with matching pull requests to `awp-validator` and `awp-editor`.
 
 ### Changed

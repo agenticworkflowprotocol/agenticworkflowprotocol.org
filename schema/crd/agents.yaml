@@ -1337,7 +1337,7 @@ spec:
                   type: object
                   properties:
                     ref:
-                      description: Reference to a manifest of kind Model (spec 3.13, 6.3).
+                      description: Reference to a manifest of kind Model (spec 3.13, 6.1).
                       required:
                         - name
                       type: object
@@ -1601,7 +1601,7 @@ spec:
                           resources:
                             type: array
                             items:
-                              description: "Expression-enabled string (spec 3.9): only inputs.<name>, steps.<id>.outputs.<name>, execution.id, execution.environment, forEach.item, forEach.item.<key> and forEach.index are allowed inside ${{ }}."
+                              description: "Expression-enabled string (spec 3.9): only inputs.<name>, steps.<id>.outputs.<name>, steps.<id>.outputs.<name>.<key> (field access, on outputs with a schema), execution.id, execution.environment, forEach.item, forEach.item.<key> and forEach.index are allowed inside ${{ }}."
                               type: string
                           extensions:
                             description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."

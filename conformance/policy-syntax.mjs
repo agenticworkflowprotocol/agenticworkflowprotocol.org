@@ -23,6 +23,8 @@ function checkExpression(expression, base, c) {
   const { key, operator, values } = expression;
   if (!ATTRIBUTES.has(key)) {
     if (!EXTENSION_KEY_RE.test(key)) c.err('policy.unknown-key', '8.3', c.ptr(...base, 'key'), `"${key}" is neither an attribute of section 8.3 nor an extension attribute (x-...)`);
+    // Whether an extension attribute is ordered is its implementation's matter; one value is not.
+    else if (ORDERING_OPERATORS.has(operator) && values.length !== 1) c.err('policy.operator-values', '8.3', c.ptr(...base, 'values'), `operator "${operator}" takes exactly one value`);
     return;
   }
   if (ORDERING_OPERATORS.has(operator)) {

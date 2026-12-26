@@ -162,9 +162,9 @@
       ]
     },
     "Expression": {
-      "description": "Expression-enabled string (spec 3.9): only inputs.<name>, steps.<id>.outputs.<name>, execution.id, execution.environment, forEach.item, forEach.item.<key> and forEach.index are allowed inside ${{ }}.",
+      "description": "Expression-enabled string (spec 3.9): only inputs.<name>, steps.<id>.outputs.<name>, steps.<id>.outputs.<name>.<key> (field access, on outputs with a schema), execution.id, execution.environment, forEach.item, forEach.item.<key> and forEach.index are allowed inside ${{ }}.",
       "type": "string",
-      "pattern": "^(?:(?!\\$\\{\\{)[\\s\\S]|\\$\\{\\{ *(?:inputs\\.[a-zA-Z][a-zA-Z0-9_-]{0,62}|steps\\.[a-z][a-z0-9-]{0,62}\\.outputs\\.[^\\s.{}$]+|execution\\.id|execution\\.environment|forEach\\.index|forEach\\.item(?:\\.[a-zA-Z0-9_-]{1,63})*) *\\}\\})*$"
+      "pattern": "^(?:(?!\\$\\{\\{)[\\s\\S]|\\$\\{\\{ *(?:inputs\\.[a-zA-Z][a-zA-Z0-9_-]{0,62}|steps\\.[a-z][a-z0-9-]{0,62}\\.outputs\\.[^\\s.{}$]+(?:\\.[a-zA-Z0-9_-]{1,63})*|execution\\.id|execution\\.environment|forEach\\.index|forEach\\.item(?:\\.[a-zA-Z0-9_-]{1,63})*) *\\}\\})*$"
     },
     "Approver": {
       "description": "Exactly one of role or user (spec 7.6).",
@@ -457,7 +457,7 @@
       "type": "object",
       "properties": {
         "ref": {
-          "description": "Reference to a manifest of kind Model (spec 3.13, 6.3).",
+          "description": "Reference to a manifest of kind Model (spec 3.13, 6.1).",
           "$ref": "#/$defs/Reference"
         },
         "profile": {
@@ -3630,7 +3630,7 @@
       "type": "object",
       "properties": {
         "key": {
-          "description": "Attribute of spec 8.3 or a domain-prefixed extension attribute.",
+          "description": "Attribute of spec 8.3 or an extension attribute (x-...).",
           "type": "string",
           "minLength": 1
         },

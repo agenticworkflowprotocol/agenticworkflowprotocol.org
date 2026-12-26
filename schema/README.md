@@ -212,10 +212,12 @@ identifiers for diagnostics ([docs/cli.md](../docs/cli.md#3-diagnostics)).
 | `policy.value-invalid` | 8.3 (v1alpha5) | Values of `risk.level`, `data.classification` and `actor.type` are values of that attribute; values of `action` are action keys. |
 | `policy.require-approval-without-approvers` | 8.1 (v1alpha5) | A shorthand with `requireApproval` needs `spec.approval.approvers`. |
 | `handoff.schema-keyword` | 5.9 (v1alpha5) | A schema uses only the keywords of the AWP schema subset. |
+| `handoff.schema-invalid` | 5.9 (v1alpha5) | The value of a schema keyword has the form JSON Schema gives it; subschemas are objects (only `additionalProperties` may be a boolean). |
 | `handoff.schema-ref` | 5.9 (v1alpha5) | `$ref` has the form `#/spec/schemas/<name>` and names an entry of `spec.schemas`. |
 | `handoff.schema-recursion` | 5.9 (v1alpha5) | A named schema does not reference itself, directly or indirectly. |
 | `handoff.schema-limits` | 5.9 (v1alpha5) | A schema stays within 32 KiB, depth 12, 512 nodes, 128 properties per object and 128 enum values. |
-| `handoff.schema-pattern` | 5.9 (v1alpha5) | `pattern` comes with `maxLength` of at most 4096, is a valid regular expression and uses no backreference, lookaround or quantified group that contains a quantifier. |
+| `handoff.schema-pattern` | 5.9 (v1alpha5) | `pattern` comes with `maxLength` of at most 4096, is a valid regular expression and uses no backreference, lookaround or quantified group that contains a quantifier at any depth. |
+| `expr.invalid-reference` | 3.9, 5.6.7 (v1alpha5) | A `${{ }}` inside the `args` of a tool step is one of the references of section 3.9 (the structural schema checks this for typed fields; `args` is a free JSON object). |
 | `expr.field-access-without-schema` | 3.9 (v1alpha5) | Field access `steps.<id>.outputs.<name>.<key>` is used only on an output with a `schema`. |
 | `expr.field-not-in-schema` | 3.9 (v1alpha5) | The field path is not excluded by the schema (an object with `additionalProperties: false` that does not list the key). |
 | `expr.field-access-invalid` | 3.9 (v1alpha5) | Every key of a field path matches `[a-zA-Z0-9_-]{1,63}`. |

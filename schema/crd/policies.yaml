@@ -1453,7 +1453,7 @@ spec:
                           type: object
                           properties:
                             key:
-                              description: Attribute of spec 8.3 or a domain-prefixed extension attribute.
+                              description: Attribute of spec 8.3 or an extension attribute (x-...).
                               minLength: 1
                               type: string
                             operator:

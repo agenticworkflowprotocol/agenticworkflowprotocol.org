@@ -239,12 +239,18 @@ function migrateFile(file, target) {
     console.error(`${file}: not a valid YAML manifest file`);
     return 1;
   }
-  const docs = loaded.map(({ value }) => {
-    const { document, notes } = MIGRATIONS[target](value);
+  const docs = [];
+  for (const { value } of loaded) {
+    let migrated;
+    try { migrated = MIGRATIONS[target](value); } catch (e) {
+      console.error(`${file}: cannot migrate to ${target}: ${e.message}`);
+      return 1;
+    }
+    const { document, notes } = migrated;
     for (const n of notes) console.error(`${file}: ${n}`);
     if (document.spec.integrity) console.error(`${file}: spec.integrity.digest must be recomputed (spec 9.1)`);
-    return stringify(document, { lineWidth: 0 });
-  });
+    docs.push(stringify(document, { lineWidth: 0 }));
+  }
   process.stdout.write(header + docs.join('---\n'));
   return 0;
 }

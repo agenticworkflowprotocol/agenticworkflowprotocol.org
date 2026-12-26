@@ -594,6 +594,24 @@
       "path": "/spec/integrity/digest"
     },
     {
+      "id": "3.9-args-nested-malformed-expression",
+      "file": "invalid/3.9-args-nested-malformed-expression.yaml",
+      "section": "3.9",
+      "rule": "Strings at any depth of args follow the expression grammar.",
+      "expect": "invalid",
+      "code": "expr.invalid-reference",
+      "path": "/spec/workflow/2/args/fields/labels/0"
+    },
+    {
+      "id": "3.9-args-unknown-reference",
+      "file": "invalid/3.9-args-unknown-reference.yaml",
+      "section": "3.9",
+      "rule": "An expression inside args is one of the references of section 3.9.",
+      "expect": "invalid",
+      "code": "expr.invalid-reference",
+      "path": "/spec/workflow/0/args/id"
+    },
+    {
       "id": "3.9-expression-function",
       "file": "invalid/3.9-expression-function.yaml",
       "section": "3.9",
@@ -655,6 +673,15 @@
       "expect": "invalid",
       "code": "expr.field-not-in-schema",
       "path": "/spec/workflow/2/args/id"
+    },
+    {
+      "id": "3.9-field-not-in-schema-in-task",
+      "file": "invalid/3.9-field-not-in-schema-in-task.yaml",
+      "section": "3.9",
+      "rule": "Field access in task is checked against the schema of the output.",
+      "expect": "invalid",
+      "code": "expr.field-not-in-schema",
+      "path": "/spec/workflow/1/task"
     },
     {
       "id": "3.9-iteration-reference-outside-for-each",
@@ -1584,6 +1611,15 @@
       "path": "/spec/workflow/1/input"
     },
     {
+      "id": "5.9-anyof-not-a-list-of-schemas",
+      "file": "invalid/5.9-anyof-not-a-list-of-schemas.yaml",
+      "section": "5.9",
+      "rule": "anyOf is a non-empty list of schemas.",
+      "expect": "invalid",
+      "code": "handoff.schema-invalid",
+      "path": "/spec/schemas/TicketUpdate/properties/summary/anyOf"
+    },
+    {
       "id": "5.9-invalid-on-invalid",
       "file": "invalid/5.9-invalid-on-invalid.yaml",
       "section": "5.9",
@@ -1591,6 +1627,42 @@
       "expect": "invalid",
       "code": "schema.enum",
       "path": "/spec/workflow/1/outputs/0/onInvalid"
+    },
+    {
+      "id": "5.9-keyword-value-invalid",
+      "file": "invalid/5.9-keyword-value-invalid.yaml",
+      "section": "5.9",
+      "rule": "The value of a keyword has the form JSON Schema gives it.",
+      "expect": "invalid",
+      "code": "handoff.schema-invalid",
+      "path": "/spec/schemas/Ticket/required"
+    },
+    {
+      "id": "5.9-pattern-backreference",
+      "file": "invalid/5.9-pattern-backreference.yaml",
+      "section": "5.9",
+      "rule": "A pattern uses no backreference.",
+      "expect": "invalid",
+      "code": "handoff.schema-pattern",
+      "path": "/spec/schemas/Ticket/properties/id/pattern"
+    },
+    {
+      "id": "5.9-pattern-nested-quantifier",
+      "file": "invalid/5.9-pattern-nested-quantifier.yaml",
+      "section": "5.9",
+      "rule": "A quantified group that contains a quantifier at any depth is rejected.",
+      "expect": "invalid",
+      "code": "handoff.schema-pattern",
+      "path": "/spec/schemas/Ticket/properties/id/pattern"
+    },
+    {
+      "id": "5.9-pattern-optional-in-repeated-group",
+      "file": "invalid/5.9-pattern-optional-in-repeated-group.yaml",
+      "section": "5.9",
+      "rule": "The quantifier ? counts as a quantifier.",
+      "expect": "invalid",
+      "code": "handoff.schema-pattern",
+      "path": "/spec/schemas/Ticket/properties/id/pattern"
     },
     {
       "id": "5.9-pattern-with-lookahead",
@@ -1638,6 +1710,15 @@
       "path": "/spec/schemas/Ticket"
     },
     {
+      "id": "5.9-subschema-not-an-object",
+      "file": "invalid/5.9-subschema-not-an-object.yaml",
+      "section": "5.9",
+      "rule": "A subschema is an object; only additionalProperties may be a boolean.",
+      "expect": "invalid",
+      "code": "handoff.schema-invalid",
+      "path": "/spec/schemas/Ticket/properties"
+    },
+    {
       "id": "5.9-too-many-enum-values",
       "file": "invalid/5.9-too-many-enum-values.yaml",
       "section": "5.9",
@@ -1654,6 +1735,15 @@
       "expect": "invalid",
       "code": "handoff.schema-ref",
       "path": "/spec/workflow/1/outputs/0/schema/$ref"
+    },
+    {
+      "id": "5.9-unknown-type",
+      "file": "invalid/5.9-unknown-type.yaml",
+      "section": "5.9",
+      "rule": "type is one of the seven JSON Schema types.",
+      "expect": "invalid",
+      "code": "handoff.schema-invalid",
+      "path": "/spec/schemas/Ticket/properties/id/type"
     },
     {
       "id": "5.9-unsupported-keyword",
@@ -2079,6 +2169,15 @@
       "path": "/spec/rules/0/when/0"
     },
     {
+      "id": "8.3-extension-key-ordering-values",
+      "file": "invalid/8.3-extension-key-ordering-values.yaml",
+      "section": "8.3",
+      "rule": "An ordering operator takes exactly one value, also for an extension attribute.",
+      "expect": "invalid",
+      "code": "policy.operator-values",
+      "path": "/spec/rules/0/when/0/values"
+    },
+    {
       "id": "8.3-invalid-actor-type",
       "file": "invalid/8.3-invalid-actor-type.yaml",
       "section": "8.3",
@@ -2291,6 +2390,20 @@
       "file": "valid/3.9-expression-references.yaml",
       "section": "3.9",
       "rule": "The allowed references are inputs.<name>, steps.<id>.outputs.<name>, execution.id, execution.environment.",
+      "expect": "valid"
+    },
+    {
+      "id": "3.9-field-access-in-env",
+      "file": "valid/3.9-field-access-in-env.yaml",
+      "section": "3.9",
+      "rule": "Field access on an output with a schema is allowed in env of a command step.",
+      "expect": "valid"
+    },
+    {
+      "id": "3.9-field-access-in-task",
+      "file": "valid/3.9-field-access-in-task.yaml",
+      "section": "3.9",
+      "rule": "Field access on an output with a schema is allowed in task.",
       "expect": "valid"
     },
     {
@@ -2509,6 +2622,13 @@
       "file": "valid/5.9-inline-schema-and-anyof.yaml",
       "section": "5.9",
       "rule": "An inline output schema with anyOf, enum, const and numeric bounds.",
+      "expect": "valid"
+    },
+    {
+      "id": "5.9-pattern-escapes-and-classes",
+      "file": "valid/5.9-pattern-escapes-and-classes.yaml",
+      "section": "5.9",
+      "rule": "Escaped metacharacters and character classes are not quantifiers or groups.",
       "expect": "valid"
     },
     {
