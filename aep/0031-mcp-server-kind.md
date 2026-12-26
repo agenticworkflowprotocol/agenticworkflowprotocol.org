@@ -75,7 +75,7 @@ by name) and leaves the connection data with the runtime.
 | Field | Type | Req. | Description |
 | ----- | ---- | ---- | ----------- |
 | `transport` | string | yes | `streamable-http` or `stdio` (spec 5.5.1). |
-| `auth` | object | no | Authorization metadata as in AEP-0007 (`method`, and for `oauth`: `grant`, `resource`, `scopes`, `issuer`). MUST NOT contain `secretRef` or `clientRef`; the runtime supplies credentials outside the execution environment (AEP-0023). |
+| `auth` | object | no | Authorization metadata as in AEP-0007 (`method`, and for `oauth`: `grant`, `resource`, `scopes`, `issuer`), or `method: workloadIdentity` with `audiences` (AEP-0023). MUST NOT contain `secretRef` or `clientRef`; the runtime supplies credentials outside the execution environment (AEP-0023). |
 | `server`, `matchServerInfo`, `protocolVersion`, `tools`, `resources`, `prompts`, `profiles` | | | The catalog fields of AEP-0007 section 5.5.5, with the same rules. |
 
 Rules:
@@ -94,9 +94,9 @@ Rules:
    reviewed description, the definition digest against a server that changes a tool after review.
    Making the object digest optional (below) does not make the definition digest optional:
    `definitionDigest` stays REQUIRED under the `security` profile, as in AEP-0007.
-4. Rules 2 (no token passthrough), 3 (uncatalogued tools are not exposed) and 11 (explicit tools
-   for unattended executions) of AEP-0007 apply unchanged to servers declared through an
-   `McpServer`.
+4. AEP-0007 applies unchanged to servers declared through an `McpServer`, in particular rule 2
+   of its rules for `oauth` (no token passthrough) and rules 3 (uncatalogued tools are not
+   exposed) and 11 (explicit tools for unattended executions) of its section 5.5.5.
 
 ### Changes to section 5.5.1 (MCP servers)
 
@@ -118,13 +118,28 @@ Rules:
    `digest` does not match the resolved object. The reproducibility record (spec 10.7) lists, per
    server, the name, version and digest of the resolved `McpServer` and the definition digests of
    the exposed tools.
-3. `profiles` restricts the action groups of the catalog (AEP-0007 rule 2) to the listed profiles;
+3. `profiles` restricts the action groups of the catalog (AEP-0007 section 5.5.5 rule 2) to the
+   listed profiles;
    a listed profile that the object does not define is an error. Permissions (spec 7.5) still
    decide which actions an agent may call.
-4. An `McpServer` is an object the platform owns: a reference to it needs no `version` or `digest`
-   under the `security` profile (AEP-0029, section 3.13 rule 5). A runtime or platform
-   configuration MAY require one (rule 4 there).
+4. An `McpServer` that the platform owns needs no `version` or `digest` in a reference under the
+   `security` profile (spec 3.13 rule 5). Whether the platform owns it is a fact the runtime has
+   to establish (runtime feedback G104): a reference to an `McpServer` that the authors of the
+   workflow can create or change needs a pin. A runtime or platform configuration MAY require a
+   pin on every reference (rule 4 there).
 5. `mcpServers[].catalog.ref` of AEP-0007 is removed; an inline `catalog` stays allowed.
+
+### Server binding (amends AEP-0013 item 6)
+
+AEP-0013 requires that the `url` a manifest declares equals the URL of the connection the runtime
+binds. That rule keeps applying to inline declarations. An entry with `ref` declares no URL, so
+there is nothing to compare; instead:
+
+- the runtime takes the endpoint from its own configuration (rule 1 of the kind `McpServer`,
+  above) and MUST record it per server in the reproducibility record (spec 10.7): scheme, host,
+  port and path, without query, fragment or credentials;
+- under the `security` profile the endpoint MUST come from configuration that the authors of the
+  workflow cannot change (the condition of rule 4 of section 5.5.1, runtime feedback G104).
 
 ## Examples
 
@@ -238,7 +253,11 @@ against the draft of AEP-0007 replaces `catalog.ref` by `ref` and moves `transpo
   rule 4), independent of how the object is referenced.
 - Keeping the URL out of the object moves a governance-relevant decision to the runtime; AEP-0021
   B6 requires operator constraints for endpoints, and rule 1 forbids an endpoint that contradicts
-  the object.
+  the object. The reviewer of a workflow no longer reads the endpoint in the manifest, so the
+  recorded endpoint (server binding, above) is what makes it auditable.
+- The exemption from pins holds only for an object the authors cannot change (rule 4 of section
+  5.5.1). Otherwise a person with write access to the workflow's scope could point a pinned
+  workflow at a different server description by replacing the `McpServer`.
 
 ## Privacy considerations
 
