@@ -76,7 +76,8 @@ export function checkSchema(schema, base, c) {
   };
   walk(schema, base, 1);
   if (nodes > SCHEMA_LIMITS.maxNodes) c.err('handoff.schema-limits', '5.9', c.ptr(...base), `schema has more than ${SCHEMA_LIMITS.maxNodes} nodes`);
-  if (Buffer.byteLength(JSON.stringify(schema), 'utf8') > SCHEMA_LIMITS.maxBytes) c.err('handoff.schema-limits', '5.9', c.ptr(...base), 'schema is larger than 32 KiB');
+  // TextEncoder instead of Buffer: this module also runs in the browser bundle of the validator.
+  if (new TextEncoder().encode(JSON.stringify(schema)).length > SCHEMA_LIMITS.maxBytes) c.err('handoff.schema-limits', '5.9', c.ptr(...base), 'schema is larger than 32 KiB');
 }
 
 function referencedNames(schema) {
