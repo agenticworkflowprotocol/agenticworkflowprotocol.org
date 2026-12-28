@@ -4,7 +4,7 @@
 | --- | --- |
 | **AEP** | 0038 (number to be confirmed by a maintainer) |
 | **Title** | Fan-out over child workflows and tool steps, results of an execution, item failures |
-| **Authors** | @agenticworkflowprotocol |
+| **Authors** | @slauger |
 | **Shepherd** | to be assigned (not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
 | **Status** | Draft |

@@ -1,7 +1,7 @@
 {
   "$comment": "Machine-readable index of the AWP v1 conformance suite. Each invalid case violates exactly one rule; `code` and `path` identify the expected diagnostic (see schema/README.md).",
   "suite": "awp-conformance",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "awp": "v1",
   "defaults": {
     "profiles": [

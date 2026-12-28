@@ -4,7 +4,7 @@
 | --- | --- |
 | **AEP** | 0037 (number to be confirmed by a maintainer) |
 | **Title** | Child executions: environment, initiator, typed inputs and who may start a workflow |
-| **Authors** | @agenticworkflowprotocol |
+| **Authors** | @slauger |
 | **Shepherd** | to be assigned (not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
 | **Status** | Draft |

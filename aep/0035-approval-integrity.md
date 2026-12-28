@@ -4,7 +4,7 @@
 | --- | --- |
 | **AEP** | 0035 (number to be confirmed by a maintainer) |
 | **Title** | Approvals: what is approved, by whom, and what happens when nobody answers |
-| **Authors** | @agenticworkflowprotocol |
+| **Authors** | @slauger |
 | **Shepherd** | to be assigned (not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
 | **Status** | Draft |

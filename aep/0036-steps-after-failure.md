@@ -4,7 +4,7 @@
 | --- | --- |
 | **AEP** | 0036 (number to be confirmed by a maintainer) |
 | **Title** | Steps that run when an execution ends (`finally`), step status in conditions, alternative references |
-| **Authors** | @agenticworkflowprotocol |
+| **Authors** | @slauger |
 | **Shepherd** | to be assigned (not an author, [aep-process 5.1](../docs/aep-process.md#51-review-before-acceptance)) |
 | **Type** | Specification |
 | **Status** | Draft |

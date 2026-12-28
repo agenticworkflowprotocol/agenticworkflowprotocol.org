@@ -12,6 +12,8 @@ const maxRetriesOf = budget => budget?.resources?.maxRetries;
  */
 export function checkStepRetries(step, { workflowBudget, agent }, path, warn) {
   if (step.retries === undefined || step.retries === 0) return;
+  // The budget of a referenced Agent lives in another manifest (5.4.2); it may set maxRetries.
+  if (agent?.ref !== undefined) return;
   const agentLimit = maxRetriesOf(agent?.budget);
   const otherLimits = [maxRetriesOf(workflowBudget), maxRetriesOf(step.budget)].filter(v => v !== undefined);
   if (agentLimit === undefined && otherLimits.length === 0) {
