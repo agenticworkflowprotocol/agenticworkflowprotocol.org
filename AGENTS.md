@@ -1,6 +1,49 @@
 # Agent instructions for agenticworkflowprotocol.org
 
-See README for other guidelines.
+These instructions are binding for everyone who changes this repository: people, maintainers and
+agents working on their behalf. The key words MUST, MUST NOT and SHOULD are used as in the
+specification. Where a rule here and a habit of a tool disagree, the rule here wins. Background and
+goals of the project are in the [README](README.md), the process for contributors in
+[CONTRIBUTING.md](CONTRIBUTING.md), how decisions are made in [GOVERNANCE.md](GOVERNANCE.md).
+
+## Rules for every change
+
+1. **One pull request, one concern.** Every change reaches `main` through a pull request from a
+   branch. A change to the specification, a schema or the conformance suite and what the validator
+   and the editor need for it are the same pull request (see "New API versions", item 2).
+2. **Code and documentation change together.** A pull request that changes code MUST change the
+   documentation that describes it: the specification text for a schema or rule, the README of a
+   package for its behaviour or interface, `docs/` and the website for tooling, and a line under
+   `[Unreleased]` in the CHANGELOG of the repository or of the package for everything a user can
+   notice. If a change needs no other documentation, the CHANGELOG line says what changed. The
+   check `docs` fails a pull request that changes code and no Markdown file. Documentation MUST NOT
+   describe what the code does not do.
+3. **The pull request says what it is worth.** The description MUST state the benefit: who has
+   which problem today, and what is better after the merge. It also states what was checked and
+   how, and what was not checked. A description that only lists the changed files is not enough.
+4. **Green before merge.** The checks `test (20)`, `test (22)`, `test (24)`, `browser`, `build`
+   and `docs` are required: a pull request MUST NOT be merged while one of them fails or has not
+   run, and nobody bypasses them. Run `npm run test:all` in the root before you push; for changes
+   to `site/`, `spec/`, `docs/` or the CHANGELOG also the checks in `site/` (`npm run
+   check:examples`, `npm run build`, `npm run check:links`, `npm run check:budget`). A failing
+   check is fixed in the pull request, not skipped, disabled or weakened.
+5. **Tests come with the change.** New behaviour has a test or a conformance case; a fixed bug has
+   a test that failed before the fix. A test MUST NOT be changed only to make it pass.
+6. **Published versions are not changed.** The alpha API versions are frozen. `v1` changes only in
+   backwards-compatible ways: a manifest that was valid stays valid with the same meaning. Anything
+   else needs a new API version and an AEP ([docs/aep-process.md](docs/aep-process.md)).
+7. **Nothing is released by accident.** A new `version` in a package's `package.json` on `main`
+   publishes that package to npm. Change a version only when a maintainer asked for the release.
+8. **Honest reports.** State what you tested and with which result, what failed and what you left
+   out. Do not record a decision of the project lead that the project lead did not make, and do not
+   claim conformance, reviews or approvals that did not happen.
+9. **Commits.** [Conventional Commits](https://www.conventionalcommits.org/), English, signed off
+   (`git commit -s`, DCO). Pull requests are squash-merged.
+10. **No secrets, no real personal data, no vendor lock-in, no compliance claims** in code,
+    examples, documentation or logs.
+11. **The code guidelines below apply** to all new and changed code ("Code quality and
+    maintainability"). Generated files (`packages/validator/vendor/`, `dist/`, `schema/crd/`) are
+    never edited by hand.
 
 ## New API versions
 
