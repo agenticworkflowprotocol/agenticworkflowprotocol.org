@@ -346,6 +346,9 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - name
                 actionGroups:
                   description: Action groups (spec 5.5.4). Nesting is a semantic rule.
                   type: object
@@ -610,6 +613,9 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true
     - name: v1alpha4
       served: true
@@ -928,6 +934,9 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - name
                 actionGroups:
                   description: Action groups (spec 5.5.4). Nesting is a semantic rule.
                   type: object
@@ -1192,6 +1201,9 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true
     - name: v1alpha5
       served: true
@@ -1571,6 +1583,9 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - name
                 actionGroups:
                   description: Action groups (spec 5.5.4). Nesting is a semantic rule.
                   type: object
@@ -1835,6 +1850,9 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true
     - name: v1
       served: true
@@ -2214,6 +2232,9 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - name
                 actionGroups:
                   description: Action groups (spec 5.5.4). Nesting is a semantic rule.
                   type: object
@@ -2478,4 +2499,7 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true

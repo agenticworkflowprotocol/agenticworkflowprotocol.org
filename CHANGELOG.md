@@ -8,6 +8,11 @@ API versions (`v1alpha1`, ...) are versioned separately, see [GOVERNANCE.md](GOV
 
 ## [Unreleased]
 
+### Fixed
+
+- **The CustomResourceDefinition of `Workflow` could not be installed.** Since the HTTP APIs of `v1` (AEP-0034) `schema/crd/workflows.yaml` contained `uniqueItems: true` (the `query` list of an operation), which the Kubernetes API server rejects. The generator now writes a set list (`x-kubernetes-list-type: set`) instead, and `npm test` fails if a generated definition contains `uniqueItems: true`.
+- **Generated CustomResourceDefinitions declare list types** (issue #33, runtime feedback G95): `agents`, the steps (`workflow`) and policy `rules` are map lists by `id`, `mcpServers`, `httpApis` and their `operations` by `name`, `status.conditions` by `type`. With server-side apply two field managers can now own different entries of one list, and the API server rejects duplicate keys. Lists whose entries the specification does not require to be unique (`inputs`, `secrets`, `outputs`) stay atomic, so that no valid manifest is rejected. The JSON Schemas are unchanged. Spec `v1` section 3.10 names the map lists (informative).
+
 ## [1.0.3] - 2026-12-29
 
 The first release of the repository as a whole. It lists everything that came before, because the

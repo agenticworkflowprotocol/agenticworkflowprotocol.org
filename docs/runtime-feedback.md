@@ -45,7 +45,7 @@ portable runtimes, **should** needs a rule, **minor** is editorial or informativ
 | Applied to the `v1alpha4` draft and accepted (AEP-0001, decision D23) | G04 |
 | Applied to the `v1alpha5` draft and accepted (decision D25) | G88 (AEP-0030); G91, G92 (AEP-0029, AEP-0030); G93 (AEP-0032); G94 (AEP-0033); G55 (AEP-0012, tool steps); G02 in part (AEP-0003, output schemas) |
 | New AEP or amendment drafted, not applied (from section 11) | G89 (AEP-0023); G90 (AEP-0021); G92 for MCP servers (AEP-0031) |
-| Recorded as an issue | G95 |
+| Applied to the generated CustomResourceDefinitions | G95 |
 | Open, needs a decision whether and how | G05, G09, G11, G12, G13, G16 to G21, G24 to G39, G77, G79, G80, K |
 
 ## 2. Step interface

@@ -408,6 +408,9 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true
     - name: v1
       served: true
@@ -788,4 +791,7 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true

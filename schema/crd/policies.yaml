@@ -603,6 +603,9 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - id
                 extensions:
                   description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
                   type: object
@@ -657,6 +660,9 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true
     - name: v1alpha4
       served: true
@@ -1232,6 +1238,9 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - id
                 extensions:
                   description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
                   type: object
@@ -1286,6 +1295,9 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true
     - name: v1alpha5
       served: true
@@ -1528,6 +1540,9 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - id
                 extensions:
                   description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
                   type: object
@@ -1582,6 +1597,9 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true
     - name: v1
       served: true
@@ -1824,6 +1842,9 @@ spec:
                         additionalProperties:
                           x-kubernetes-preserve-unknown-fields: true
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - id
                 extensions:
                   description: "Extension fields (spec 3.3): keys start with x-, values are opaque to AWP. Replaces the x- fields of v1alpha1, which a Kubernetes structural schema cannot express."
                   type: object
@@ -1878,4 +1899,7 @@ spec:
                         maxLength: 32768
                         type: string
                     x-kubernetes-preserve-unknown-fields: true
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
               x-kubernetes-preserve-unknown-fields: true
