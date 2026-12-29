@@ -4,14 +4,15 @@ All notable changes are documented in this file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.2] - 2026-12-29
 
 ### Changed
 
 - The package moved into the repository of the specification
   ([agenticworkflowprotocol.org](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org), directory `packages/editor`). The former repository `awp-editor` is
-  archived. The npm package name, its version and its contents are unchanged; no release was made
-  for the move. The validator is resolved as a package of the same repository (npm
+  archived. The npm package name and its behaviour are unchanged. This release is the first one
+  from the new repository: the package metadata (repository, issue tracker) and the README point
+  to it. The validator is resolved as a package of the same repository (npm
   workspace). Release tags are `editor-v<version>` from now on.
 
 ## [1.0.1] - 2026-12-26
