@@ -48,8 +48,8 @@ change and what the tools need:
   the same commit. Add what the change needs there (version lists, exports, types, tests).
 - The editor shows the new or changed fields; add examples and tests.
 - `npm ci`, then `npm run test:all` in the root runs the conformance suite and the tests of both
-  packages. The workflow `packages` runs the same on every pull request that touches the schemas,
-  the conformance suite, the examples or the packages, and it must pass before the merge.
+  packages. The workflows `packages` and `pages` run on every pull request. Their jobs are
+  required checks: a pull request cannot be merged into `main` while one of them fails.
 
 If a tool needs no change, the tests show it; you do not have to say so. The detailed steps for a
 new API version are in [AGENTS.md](AGENTS.md#new-api-versions).
