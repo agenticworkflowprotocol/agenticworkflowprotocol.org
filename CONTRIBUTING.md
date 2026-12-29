@@ -39,16 +39,19 @@ Thanks for helping to shape the Agentic Workflow Protocol. By participating you 
 ## Changes reach the validator and the editor
 
 A change is only done when the tools support it
-([Code of Conduct](CODE_OF_CONDUCT.md#responsibility-for-the-whole-project)). If your pull request
-changes the specification of an API version, a JSON Schema, the conformance suite, the reference
-checker or `migrate`, you also open a pull request in each of
+([Code of Conduct](CODE_OF_CONDUCT.md#responsibility-for-the-whole-project)). The reference
+validator ([`packages/validator`](packages/validator)) and the editor
+([`packages/editor`](packages/editor)) live in this repository, so one pull request carries the
+change and what the tools need:
 
-- [`awp-validator`](https://github.com/agenticworkflowprotocol/awp-validator): run `node scripts/sync-spec.mjs <path to this repository>`, add what the
-  change needs (version lists, exports, types, tests) and run `npm test`;
-- [`awp-editor`](https://github.com/agenticworkflowprotocol/awp-editor): show the new or changed fields, add examples and tests, and run `npm test`.
+- The validator takes the schemas, the semantic rules, the conformance suite and the examples from
+  the same commit. Add what the change needs there (version lists, exports, types, tests).
+- The editor shows the new or changed fields; add examples and tests.
+- `npm ci`, then `npm run test:all` in the root runs the conformance suite and the tests of both
+  packages. The workflow `packages` runs the same on every pull request that touches the schemas,
+  the conformance suite, the examples or the packages, and it must pass before the merge.
 
-Link both pull requests in yours. The three are merged together, the validator first. If a tool
-needs no change, write one sentence in your pull request that says why. The detailed steps for a
+If a tool needs no change, the tests show it; you do not have to say so. The detailed steps for a
 new API version are in [AGENTS.md](AGENTS.md#new-api-versions).
 
 ## Developer Certificate of Origin (DCO)
