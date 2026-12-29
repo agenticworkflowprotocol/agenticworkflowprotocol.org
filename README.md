@@ -129,10 +129,18 @@ public statement of the supported conformance profiles.
 
 | Path | Content |
 | ---- | ------- |
-| `spec/` | Normative specification text, one directory per API version |
-| `docs/` | Concept documentation and website plan |
+| `spec/` | Normative specification text and examples, one directory per API version |
+| `schema/` | JSON Schema per API version and the generated CRDs, see [schema/README.md](schema/README.md) |
+| `conformance/` | Conformance suites and the reference checker, see [conformance/README.md](conformance/README.md) |
+| `aep/` | AWP Enhancement Proposals |
+| `examples/` | Complete example workflows written against `v1` |
+| `packages/validator` | Reference validator: `awp validate`, library for Node.js and the browser, online validator (npm `@agenticworkflowprotocol/validator`) |
+| `packages/editor` | Viewer and editor as Web Components, online editor (npm `@agenticworkflowprotocol/editor`) |
+| `docs/` | Process, decisions, CLI contract, runtime feedback and website plan |
 | `site/` | Website (Astro Starlight), see [site/README.md](site/README.md) |
-| `CNAME` | Custom domain for GitHub Pages (`agenticworkflowprotocol.org`) |
+| `scripts/` | Checks for pull requests |
+| `AGENTS.md` | Binding rules for every change, for people and agents |
+| `CNAME` | Custom domain of the website (`agenticworkflowprotocol.org`, served by Cloudflare Pages) |
 
 ## Contributing
 

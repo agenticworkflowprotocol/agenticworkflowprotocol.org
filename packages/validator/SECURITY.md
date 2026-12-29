@@ -9,4 +9,4 @@ In scope: the validator accepting a manifest that the AWP specification requires
 Problems in the specification itself follow the
 [security policy of the specification repository](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/SECURITY.md).
 
-Only the latest release receives fixes until `1.0.0`.
+Only the latest release receives fixes.

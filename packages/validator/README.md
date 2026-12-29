@@ -30,11 +30,11 @@ npm install --save-exact @agenticworkflowprotocol/validator
 ```
 
 Every push to `main` of the repository with a new `version` in this package's `package.json` is released automatically: tag `validator-v<version>`, GitHub release and npm with provenance (`.github/workflows/publish.yml`). Without registry access, install the
-tarball of a [GitHub release](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/releases). Releases up to 1.0.1 were made in the former repository `awp-validator`, which is archived; their tarballs are still there:
+tarball of a [GitHub release](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/releases). Releases up to 1.0.1 were made in the former repository `awp-validator`, which is archived; their tarballs are still there. From 1.0.2 on:
 
 ```sh
 npm install --save-exact \
-  https://github.com/agenticworkflowprotocol/awp-validator/releases/download/v0.1.0/agenticworkflowprotocol-validator-0.1.0.tgz
+  https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/releases/download/validator-v1.0.2/agenticworkflowprotocol-validator-1.0.2.tgz
 ```
 
 Each release also contains the browser bundle `awp-validator.mjs`, the JSON Schema and
