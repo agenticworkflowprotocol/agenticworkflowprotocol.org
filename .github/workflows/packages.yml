@@ -1,0 +1,67 @@
+# Tests the validator and the editor (packages/) against the specification of the same commit.
+# A change to the schema, the semantic rules, the conformance suite or the examples is tested with
+# both packages in the same pull request. Uses GitHub-hosted runners only.
+name: packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'packages/**'
+      - 'schema/**'
+      - 'conformance/**'
+      - 'spec/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/packages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      # The validator first: the editor is built on its vendored files and its browser bundle.
+      - run: npm test --workspace packages/validator
+      - run: npm test --workspace packages/editor
+      - name: The packages can be packed
+        run: |
+          npm pack --dry-run --workspace packages/validator
+          npm pack --dry-run --workspace packages/editor
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:packages
+      # GitHub-hosted Ubuntu runners have Google Chrome installed.
+      - run: npm run test:browser --workspace packages/editor
+        env:
+          CHROME_PATH: /usr/bin/google-chrome

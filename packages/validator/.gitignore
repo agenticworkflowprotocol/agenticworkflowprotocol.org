@@ -1,0 +1,7 @@
+node_modules/
+dist/
+build/
+*.tgz
+.DS_Store
+# Generated from the specification in this repository by scripts/sync-spec.mjs
+vendor/
