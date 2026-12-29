@@ -140,9 +140,15 @@ scripts, no external requests).
 
 ## Releasing
 
-1. Set the new `version` in `packages/validator/package.json` (semantic versioning) and add a
-   `## [x.y.z]` section to `packages/validator/CHANGELOG.md`.
-2. Merge to `main`.
+The repository, the validator and the editor are released together with one version
+([CONTRIBUTING.md](../../CONTRIBUTING.md#versioning)).
+
+1. Set the new `version` in `package.json`, `packages/validator/package.json` and
+   `packages/editor/package.json`, and the editor's dependency on the validator; run `npm install`
+   to update the lockfile.
+2. Add a `## [x.y.z]` section to `CHANGELOG.md` and to both package changelogs. `npm test` fails
+   when a version or a section is missing.
+3. Merge to `main`.
 
 The `publish` workflow runs on every push to `main`. If the version is not on npm yet, it runs the
 tests, tags the commit `validator-vx.y.z`, creates the GitHub release with the artefacts and

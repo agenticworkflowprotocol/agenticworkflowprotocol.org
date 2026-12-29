@@ -32,8 +32,13 @@ goals of the project are in the [README](README.md), the process for contributor
 6. **Published versions are not changed.** The alpha API versions are frozen. `v1` changes only in
    backwards-compatible ways: a manifest that was valid stays valid with the same meaning. Anything
    else needs a new API version and an AEP ([docs/aep-process.md](docs/aep-process.md)).
-7. **Nothing is released by accident.** A new `version` in a package's `package.json` on `main`
-   publishes that package to npm. Change a version only when a maintainer asked for the release.
+7. **One release number, and nothing is released by accident.** The repository, the validator and
+   the editor are released together and carry the same version: `package.json`,
+   `packages/validator/package.json`, `packages/editor/package.json` and the editor's dependency on
+   the validator. `npm test` fails when they differ or when one of the three changelogs has no
+   section for the version. A new version on `main` publishes both packages to npm and tags the
+   commit. Change the version only when a maintainer asked for the release. The release number is
+   not the API version (`v1`).
 8. **Honest reports.** State what you tested and with which result, what failed and what you left
    out. Do not record a decision of the project lead that the project lead did not make, and do not
    claim conformance, reviews or approvals that did not happen.

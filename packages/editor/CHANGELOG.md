@@ -4,6 +4,16 @@ All notable changes are documented in this file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-29
+
+Released together with the repository and the validator, which share one version from now on.
+
+### Fixed
+
+- The page could be scrolled far below the editor into empty space. The hidden captions of the
+  tables in the viewer (for screen readers) were placed relative to the page instead of the
+  viewer, so the page became as tall as the whole preview. The viewer now contains them.
+
 ## [1.0.2] - 2026-12-29
 
 ### Changed

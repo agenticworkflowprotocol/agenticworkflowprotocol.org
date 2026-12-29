@@ -89,9 +89,14 @@ Commit subjects and PR titles follow
 
 - The **specification** is versioned by API version (`v1alpha1`, `v1alpha2`, `v1beta1`, `v1`), see
   [GOVERNANCE.md](GOVERNANCE.md).
-- The **repository** (schemas, tooling, website) is released with
-  [SemVer 2.0.0](https://semver.org). Every release updates [CHANGELOG.md](CHANGELOG.md) before
-  the tag `vX.Y.Z` is created. User-visible changes add a line under `[Unreleased]` in the same PR.
+- The **repository** (specification, schemas, conformance suite), the **validator** and the
+  **editor** are released together with one [SemVer 2.0.0](https://semver.org) version: release
+  `1.0.3` is the tag `v1.0.3`, `@agenticworkflowprotocol/validator@1.0.3` and
+  `@agenticworkflowprotocol/editor@1.0.3`. A release sets the version in `package.json`,
+  `packages/validator/package.json` and `packages/editor/package.json` (with the editor's
+  dependency on the validator) and adds a section to [CHANGELOG.md](CHANGELOG.md) and to the two
+  package changelogs; `npm test` checks this. User-visible changes add a line under `[Unreleased]`
+  in the same PR. A maintainer decides when a release is made.
 
 ## Reviews
 

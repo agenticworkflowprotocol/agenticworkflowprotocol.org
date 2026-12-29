@@ -12,6 +12,12 @@ All notable changes are documented in this file. The format is based on
   cannot work as written (see the changelog of the repository), and `forEach.extensions` in the
   `v1` schema.
 
+## [1.0.3] - 2026-12-29
+
+No change in behaviour. From this release on the repository, the validator and the editor are
+released together with one version, so that the same number names the same state of all three;
+the change of this release is in the editor.
+
 ## [1.0.2] - 2026-12-29
 
 ### Changed
