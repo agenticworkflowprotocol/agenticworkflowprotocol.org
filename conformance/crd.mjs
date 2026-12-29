@@ -15,6 +15,10 @@
 // evaluate are dropped, and closed objects keep unknown fields (x-kubernetes-preserve-unknown-fields)
 // instead of pruning them, so that the runtime or an admission webhook can still reject them
 // (fail closed, spec 3.3).
+//
+// Lists whose entries the specification requires to be unique by one field are map lists
+// (x-kubernetes-list-type: map), so that server-side apply merges them by that field; lists with
+// uniqueItems are set lists, because Kubernetes forbids uniqueItems (LIST_KEYS below).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,7 +63,15 @@ export const KINDS = [
 // Keywords that only validate values and have no structural equivalent; full validation of these
 // is the job of the AWP validator in the runtime or in an admission webhook.
 const DROPPED = new Set(['if', 'then', 'else', 'allOf', 'anyOf', 'oneOf', 'not', 'propertyNames', '$comment']);
-const COPIED = new Set(['description', 'pattern', 'minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems', 'minProperties', 'maxProperties', 'uniqueItems', 'required']);
+const COPIED = new Set(['description', 'pattern', 'minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems', 'minProperties', 'maxProperties', 'required']);
+
+// Lists of objects that are merged by a key: property name of the list -> key field. Only lists
+// whose entries the specification requires to be unique by that field (3.4 identifiers, 3.11
+// conditions, 5.5.1 and 5.5.5 names) are named here. A list is a map list only if its items also
+// require the key; other lists of that name stay atomic. Input, secret and output names are not
+// required to be unique, so a map list would reject manifests that are valid.
+const LIST_KEYS = { agents: 'id', workflow: 'id', rules: 'id', mcpServers: 'name', httpApis: 'name', operations: 'name', conditions: 'type' };
+const SCALARS = new Set(['string', 'integer', 'number', 'boolean']);
 
 // Kubernetes evaluates patterns with Go's RE2, which has no lookaround and no backreferences.
 const RE2_UNSUPPORTED = /\(\?[=!<]|\\[1-9]/;
@@ -99,9 +111,11 @@ function convert(schema, input, seen = []) {
   out.type = node.type ?? typeOf((out.enum ?? [])[0]);
   if (node.exclusiveMinimum !== undefined) Object.assign(out, { minimum: node.exclusiveMinimum, exclusiveMinimum: true });
   if (out.type === 'array') out.items = convert(schema, node.items ?? {}, s);
+  // Kubernetes rejects uniqueItems: true; a set list states the same for scalars.
+  if (out.type === 'array' && node.uniqueItems === true && SCALARS.has(out.items.type)) out['x-kubernetes-list-type'] = 'set';
   if (out.type === 'object') convertObject(schema, node, out, s);
   for (const k of Object.keys(node)) {
-    if (!DROPPED.has(k) && !COPIED.has(k) && !['type', 'const', 'enum', 'exclusiveMinimum', 'items', 'properties', 'additionalProperties', '$ref', 'title'].includes(k)) {
+    if (!DROPPED.has(k) && !COPIED.has(k) && !['type', 'const', 'enum', 'exclusiveMinimum', 'items', 'uniqueItems', 'properties', 'additionalProperties', '$ref', 'title'].includes(k)) {
       throw new Error(`unsupported keyword "${k}"`);
     }
   }
@@ -111,6 +125,12 @@ function convert(schema, input, seen = []) {
 function convertObject(schema, node, out, seen) {
   const props = Object.fromEntries(Object.entries(node.properties ?? {}).map(([k, v]) => [k, convert(schema, v, seen)]));
   for (const [k, { v, s }] of Object.entries(branchProperties(schema, node, seen))) props[k] ??= convert(schema, v, s);
+  for (const [name, list] of Object.entries(props)) {
+    const key = LIST_KEYS[name];
+    if (key && list.type === 'array' && list.items.type === 'object' && list.items.required?.includes(key) && SCALARS.has(list.items.properties?.[key]?.type)) {
+      Object.assign(list, { 'x-kubernetes-list-type': 'map', 'x-kubernetes-list-map-keys': [key] });
+    }
+  }
   if (Object.keys(props).length) out.properties = props;
   if (node.additionalProperties && typeof node.additionalProperties === 'object') {
     out.additionalProperties = convert(schema, node.additionalProperties, seen);
@@ -178,6 +198,8 @@ export function checkCrds() {
   return renderCrds().flatMap(({ file, text }) => {
     const rel = path.relative(root, file);
     if (!fs.existsSync(file)) return [`${rel} is missing; run node conformance/crd.mjs write`];
+    // The API server refuses a CustomResourceDefinition with uniqueItems: true.
+    if (/^\s*uniqueItems: true$/m.test(text)) return [`${rel} contains uniqueItems: true, which Kubernetes rejects`];
     return fs.readFileSync(file, 'utf8') === text ? [] : [`${rel} is stale; run node conformance/crd.mjs write`];
   });
 }

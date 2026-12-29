@@ -345,7 +345,10 @@ with Kubernetes semantics.
 - A Kubernetes structural schema cannot express every rule of the JSON Schema (conditional fields,
   patterns that need lookahead, key patterns of maps) and none of the semantic rules. The
   generated CustomResourceDefinitions therefore keep unknown fields instead of pruning them, so
-  that they remain visible to validation. A runtime MUST validate every manifest it reads from an
+  that they remain visible to validation. Lists whose entries this document requires to be unique
+  by one field (agents, steps and policy rules by `id`; MCP servers, HTTP APIs and their
+  operations by `name`; conditions by `type`) are declared as map lists, so that server-side apply
+  merges them entry by entry and the API server rejects a duplicate. A runtime MUST validate every manifest it reads from an
   object store against the full rules of this document before acting on it, and MUST NOT act on a
   manifest that fails validation (fail closed, [section 3.3](#33-unknown-fields-and-extensions)).
   Implementations SHOULD also validate on write, for example with a validating admission webhook.
