@@ -8,6 +8,10 @@ API versions (`v1alpha1`, ...) are versioned separately, see [GOVERNANCE.md](GOV
 
 ## [Unreleased]
 
+### Changed
+
+- Spec `v1` section 1.2 (informative): the Arazzo Specification of the OpenAPI Initiative is named as related work (issue #39).
+
 ### Fixed
 
 - **The CustomResourceDefinition of `Workflow` could not be installed.** Since the HTTP APIs of `v1` (AEP-0034) `schema/crd/workflows.yaml` contained `uniqueItems: true` (the `query` list of an operation), which the Kubernetes API server rejects. The generator now writes a set list (`x-kubernetes-list-type: set`) instead, and `npm test` fails if a generated definition contains `uniqueItems: true`.

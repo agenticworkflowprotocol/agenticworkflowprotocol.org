@@ -88,6 +88,13 @@ Related work (informative). AWP takes ideas from, but does not depend on:
   permissions, network, secrets) and how that is governed and audited. Where both cover the same
   ground, such as iteration ([section 5.6.5](#565-iteration)) and event triggers, AWP aligns its
   wording where it can;
+- the [Arazzo Specification](https://github.com/OAI/Arazzo-Specification) (OpenAPI Initiative),
+  which describes sequences of API calls on top of OpenAPI and AsyncAPI descriptions: which
+  operations a workflow calls in which order, and by which criteria a step succeeds. It has no
+  notion of agents, models or governance; AWP describes what an agent in a workflow may do and how
+  that is governed and audited. Both overlap in control flow and in steps that call a described
+  operation without a model (tool steps, [section 5.6.7](#567-tool-steps), and HTTP APIs,
+  [section 5.5.5](#555-http-apis));
 - [agent-sandbox](https://agent-sandbox.sigs.k8s.io/) (Kubernetes SIG Apps), a Kubernetes API for
   isolated, stateful execution environments for agents, with templates, warm pools and isolation
   backends selected by runtime class. It is one way a platform can isolate steps; AWP states what
