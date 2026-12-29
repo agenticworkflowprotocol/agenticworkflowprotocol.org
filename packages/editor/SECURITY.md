@@ -12,4 +12,4 @@ Validation problems belong to the
 the specification follow the
 [specification's policy](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/blob/main/SECURITY.md).
 
-Only the latest release receives fixes until `1.0.0`.
+Only the latest release receives fixes.
