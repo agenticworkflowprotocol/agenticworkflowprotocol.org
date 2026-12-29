@@ -21,8 +21,8 @@ goals of the project are in the [README](README.md), the process for contributor
 3. **The pull request says what it is worth.** The description MUST state the benefit: who has
    which problem today, and what is better after the merge. It also states what was checked and
    how, and what was not checked. A description that only lists the changed files is not enough.
-4. **Green before merge.** The checks `test (20)`, `test (22)`, `test (24)`, `browser`, `build`
-   and `docs` are required: a pull request MUST NOT be merged while one of them fails or has not
+4. **Green before merge.** The checks `test (20)`, `test (22)`, `test (24)`, `browser`, `build`,
+   `docs`, `dco` and `title` are required: a pull request MUST NOT be merged while one of them fails or has not
    run, and nobody bypasses them. Run `npm run test:all` in the root before you push; for changes
    to `site/`, `spec/`, `docs/` or the CHANGELOG also the checks in `site/` (`npm run
    check:examples`, `npm run build`, `npm run check:links`, `npm run check:budget`). A failing
@@ -38,7 +38,10 @@ goals of the project are in the [README](README.md), the process for contributor
    out. Do not record a decision of the project lead that the project lead did not make, and do not
    claim conformance, reviews or approvals that did not happen.
 9. **Commits.** [Conventional Commits](https://www.conventionalcommits.org/), English, signed off
-   (`git commit -s`, DCO). Pull requests are squash-merged.
+   (`git commit -s`, DCO). The check `dco` fails a pull request with a commit that has no
+   `Signed-off-by:` line, the check `title` one whose title is not a Conventional Commit title
+   (`<type>(<scope>): <description>`). Pull requests are squash-merged; the repository allows no
+   other kind of merge, and the title becomes the commit subject.
 10. **No secrets, no real personal data, no vendor lock-in, no compliance claims** in code,
     examples, documentation or logs.
 11. **The code guidelines below apply** to all new and changed code ("Code quality and

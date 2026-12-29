@@ -34,8 +34,13 @@ The specification and tooling are built mostly by AI agents under the maintainer
   changes at any time, and decides on releases.
 - External contributions from people are reviewed by the maintainer.
 
-Requiring a human approval for sensitive paths through `CODEOWNERS` and branch protection is
-possible and planned as an optional governance setting. It is not enforced today.
+What the repository enforces on `main` (ruleset `default`, no bypass): every change arrives through
+a pull request whose required checks pass. These are the tests of the specification, the validator
+and the editor (`test (20)`, `test (22)`, `test (24)`, `browser`), the website build (`build`),
+documentation with every code change (`docs`), signed-off commits (`dco`) and a Conventional
+Commit title (`title`). Only squash merges are allowed. [`CODEOWNERS`](.github/CODEOWNERS) asks the
+maintainers for a review. An approving review by a person is **not** required today; requiring it
+is possible and planned for the time when a second maintainer reviews regularly.
 
 **How to verify:** the pull request history shows who authored, reviewed and merged each change and
 keeps the review comments; the AEPs in [`aep/`](aep/) record specification decisions; the
