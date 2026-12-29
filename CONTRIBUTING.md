@@ -53,7 +53,7 @@ change and what the tools need:
   the same commit. Add what the change needs there (version lists, exports, types, tests).
 - The editor shows the new or changed fields; add examples and tests.
 - `npm ci`, then `npm run test:all` in the root runs the conformance suite and the tests of both
-  packages. The workflows `packages`, `pages` and `docs` run on every pull request. Their jobs are
+  packages. The workflows `packages`, `pages` and `pull-request` run on every pull request. Their jobs are
   required checks: a pull request cannot be merged into `main` while one of them fails.
 
 If a tool needs no change, the tests show it; you do not have to say so. The detailed steps for a
