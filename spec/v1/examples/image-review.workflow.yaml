@@ -27,6 +27,7 @@ spec:
     resources:
       maxToolCalls: 60
       maxConcurrency: 2
+      maxRetries: 1
   mcpServers:
     - name: scanner
       transport: streamable-http

@@ -1,0 +1,53 @@
+# The one model the fleet workflows use, owned by the team that governs model use (spec 6.1).
+# Price and limits live here, so a price change needs no change in any workflow.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Model
+metadata:
+  name: example-large-eu
+spec:
+  version: 3.1.0
+  description: Large general-purpose model on the EU endpoint of the provider.
+  owner:
+    team: model-governance
+    contact: model-governance@example.com
+  integrity:
+    digest: sha256:173cd29135d15f8afd638f88e78bd58f9868ececbff7181393958b9af8d10c82
+  provider: example-cloud-eu
+  name: example-large
+  region: EU
+  limits:
+    contextTokens: 200000
+    maxOutputTokens: 64000
+  price:
+    currency: USD
+    inputPerMTok: 3.0
+    outputPerMTok: 15.0
+    cacheReadPerMTok: 0.3
+    cacheWritePerMTok: 3.75
+    effective: "2026-11-01"
+  approval:
+    status: approved
+    expires: "2027-06-30"
+    approvedBy: model-governance-board
+  riskClassification: medium
+  evaluation:
+    status: passed
+    ref: https://governance.example.com/model-evaluations/example-large-2026-10
+  allowedUseCases:
+    - code-maintenance
+    - reporting
+  defaults:
+    maxOutputTokens: 8192
+  profiles:
+    plan:
+      temperature: 0
+      maxOutputTokens: 8192
+      reasoningEffort: medium
+    edit:
+      temperature: 0
+      maxOutputTokens: 60000
+      reasoningEffort: high
+    report:
+      temperature: 0.2
+      maxOutputTokens: 6000
+      reasoningEffort: low

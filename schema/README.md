@@ -33,13 +33,12 @@ from the schema, not the other way round.
 | `schema/awp.<version>.json#/$defs/Agent` | A manifest of kind `Agent`. |
 | `schema/awp.<version>.json#/$defs/Policy` | A manifest of kind `Policy`. |
 | `schema/awp.v1.json#/$defs/ModelManifest` | A manifest of kind `Model` (`v1alpha5` and `v1`; `$defs/Model` is the model object of an agent). |
-
 | `schema/awp.v1.json` (and the same `$defs`) | Manifests of `awp.agenticworkflowprotocol.org/v1` ([specification](../spec/v1/README.md), stable). |
 | `schema/awp.<version>.json#/$defs/WorkflowRun` | An execution object of kind `WorkflowRun` (`v1alpha3` and later, spec section 10.8). `ManifestStatus` and `WorkflowRunStatus` describe the `status` a runtime writes; validators ignore `status`. |
 | `schema/crd/*.yaml` | Kubernetes CustomResourceDefinitions (`workflows`, `agents`, `policies`, `workflowruns`, `models`) that serve `v1alpha3`, `v1alpha4`, `v1alpha5` and `v1`, with `v1` as the storage version (`models`: `v1alpha5` and `v1` only), generated from the schemas of these versions (see below). |
 
 A document whose `apiVersion` matches no schema is rejected at `/apiVersion` (spec 3.2); the
-reference checker reports it against the latest schema.
+reference checker reports it against the schema of `v1alpha1`.
 
 YAML manifests are parsed first (YAML 1.2 core schema; custom tags and non-string keys rejected,
 spec 3.1) and the resulting JSON value is validated. Every document of a multi-document file is
@@ -76,7 +75,10 @@ complete pipeline: YAML restrictions, then this schema, then the semantic rules.
   algorithms are accepted syntactically (`<algorithm>:<lowercase hex>`) and reported as the warning
   `digest.algorithm-unknown`.
 - **`maxRetries`** is validated as a positive integer because spec 5.7 requires all limits to be
-  positive; `retries` on a step may be `0`.
+  positive; `retries` on a step may be `0`. A step with `retries` and no `maxRetries` on any level
+  is accepted: spec 5.6.1 limits `retries` by `maxRetries` only "if set", while spec 5.7 gives
+  `maxRetries` the default `0`. In `v1` the reference checker reports the open question as the
+  warning `lint.retries-without-max-retries`.
 - **Dates** use the `full-date` shape; calendar validity (for example `2027-02-30`) is a semantic
   rule. No JSON Schema `format` keyword is used, so validators need no format plugins.
 - Event envelopes, reproducibility records and conformance statements (spec 10 and 11.3) are not
@@ -196,10 +198,24 @@ The CRDs serve `v1` as the storage version next to `v1alpha3`, `v1alpha4` and `v
 `v1` as well: an operator that stores them next to `v1` objects needs a conversion webhook that
 applies the mapping of `migrate`.
 
+**Errata of `v1`.** Places where `awp.v1.json` disagreed with the text of `v1`. Each one only
+accepts more; no manifest that was valid becomes invalid (spec v1 section 14).
+
+- **`forEach.extensions`.** `$defs/ForEach` is an object with defined fields in `spec`, so it has
+  `extensions` like every other such object (spec 3.3: "Every object in `spec` that has defined
+  fields MAY have an `extensions` field"). It was the only closed object below `spec` without it;
+  `metadata` and the top level of a manifest have none by the same section. `awp.v1alpha5.json`
+  is frozen and keeps the defect.
+
+Rules that the text of `v1` states, or findings that follow from it, and that the reference
+checker did not implement when `v1` was published are **warnings** in `v1`
+([lint warnings of `v1`](#lint-warnings-of-v1)): a manifest that the published checker accepted
+stays accepted.
+
 ## Semantic validation rules
 
 These rules apply to documents that are structurally valid. They are implemented by the reference
-checker (`conformance/semantic.mjs`) and exercised by the conformance suite. Codes are stable
+checker (`conformance/semantic.mjs` and the modules it imports) and exercised by the conformance suite. Codes are stable
 identifiers for diagnostics ([docs/cli.md](../docs/cli.md#3-diagnostics)).
 
 ### Errors
@@ -215,8 +231,8 @@ identifiers for diagnostics ([docs/cli.md](../docs/cli.md#3-diagnostics)).
 | `expr.unknown-step` | 3.9 | `steps.<id>` names an existing step. |
 | `expr.not-a-dependency` | 3.9, 5.6.3 | `steps.<id>` is used only in a step that depends on `<id>` directly or transitively. |
 | `expr.undeclared-output` | 5.6.3 | Only outputs declared in the `outputs` of that step are referenced. |
-| `expr.step-reference-outside-step` | 3.9 | `steps.<id>` appears only inside a step (not in workflow-level `permissions` or `approval`). Conservative reading: outside a step there is no dependency that could justify the reference. |
-| `retries.exceeds-budget` | 5.6.1 | A step's `retries` does not exceed `budget.resources.maxRetries` (workflow or step level, minimum). |
+| `expr.step-reference-outside-step` | 3.9 | `steps.<id>` appears only inside a step (not in workflow-level `permissions` or `approval`). Conservative reading: outside a step there is no dependency that could justify the reference. In a manifest of kind `Agent` the same finding is the warning `lint.agent-step-reference` (`v1`). |
+| `retries.exceeds-budget` | 5.6.1 | A step's `retries` does not exceed `budget.resources.maxRetries` if the workflow or the step sets it (minimum of both). The budget of the step's agent is not part of this rule; in `v1` it is the warning `lint.retries-exceed-agent-budget`. |
 | `actionGroup.nested` | 5.5.4 | A group does not contain another group. |
 | `secretRef.undeclared` | 7.9 | A `secretRef` names a secret declared in `spec.secrets` of the same manifest. |
 | `secretRef.scope` | 7.9 | The `scope` of that secret contains the consumer (MCP server name or agent id). The default scope is empty. |
@@ -231,9 +247,9 @@ identifiers for diagnostics ([docs/cli.md](../docs/cli.md#3-diagnostics)).
 | `input.default-mismatch` | 5.8 (v1alpha3) | The `default` of an input step is a valid answer: a string without `answerSchema`, otherwise an object that matches it. |
 | `step.reserved-env` | 5.6.4 (v1alpha3) | `env` of a step defines no variable with the prefix `AWP_`; the runtime sets `AWP_OUTPUTS`, `AWP_EXECUTION_ID`, `AWP_STEP_ID`, `AWP_ATTEMPT` and, in item runs, `AWP_FOREACH_INDEX`. |
 | `security.image-not-pinned` | 9.4 | Under the security profile `mcpServers[].image` and command step `image` are pinned by digest. |
-| `expr.iteration-outside-forEach` | 3.9 | `v1alpha2`, `v1alpha3`: `forEach.*` references appear only in `task` and `env` values of a step that declares `forEach`. |
-| `forEach.input-not-array` | 5.6.4 (v1alpha2), 5.6.5 (v1alpha3) | `v1alpha2`, `v1alpha3`: an input referenced by `forEach.items` has `type: array`. |
-| `forEach.concurrency-exceeds-budget` | 5.6.4 (v1alpha2), 5.6.5 (v1alpha3) | `v1alpha2`, `v1alpha3`: `forEach.concurrency` does not exceed the effective `budget.resources.maxConcurrency` (minimum of workflow, agent and step; the workflow default is `1`). |
+| `expr.iteration-outside-forEach` | 3.9 | From `v1alpha2`: `forEach.*` references appear only in `task` and `env` values of a step that declares `forEach`. |
+| `forEach.input-not-array` | 5.6.4 (v1alpha2), 5.6.5 (from v1alpha3) | From `v1alpha2`: an input referenced by `forEach.items` has `type: array`. |
+| `forEach.concurrency-exceeds-budget` | 5.6.4 (v1alpha2), 5.6.5 (from v1alpha3) | From `v1alpha2`: `forEach.concurrency` does not exceed the effective `budget.resources.maxConcurrency` (minimum of workflow, agent and step; the workflow default is `1`). |
 | `when.syntax` | 3.12 (v1alpha4) | A step's `when` parses in the condition grammar. |
 | `when.limit-exceeded` | 3.12 (v1alpha4) | A condition stays within the limits: 128 tokens, nesting depth 16, 16 path segments, 32 list items, string literals of at most 256 characters, indexes at most 10000 (the 512 characters are `schema.maxLength`). |
 | `when.forbidden-segment` | 3.12 (v1alpha4) | No path segment `__proto__`, `prototype` or `constructor`. |
@@ -276,6 +292,37 @@ identifiers for diagnostics ([docs/cli.md](../docs/cli.md#3-diagnostics)).
 | `lint.schedule-required-input` | 5.2 | A `schedule` trigger is declared, but an input is `required`; schedule triggers supply no inputs, so scheduled executions would not start. |
 | `lint.environment-not-listed` | 7.10 | `spec.environment.name` is not a key of `spec.environments`. |
 | `lint.permissions-absent` | 7.5.3 | Security profile only: no `permissions` object, so every action of exposed tools is allowed by permissions. |
+
+### Lint warnings of `v1`
+
+These rules exist for `apiVersion: awp.agenticworkflowprotocol.org/v1` only; the alpha versions are
+frozen. They were added after `v1` was published, and `v1` changes only backwards-compatibly (spec
+14: "every manifest that was valid stays valid"), so each one is a warning and never rejects a
+manifest. The last column says whether the text of `v1` already forbids what the rule finds; such a
+rule is a candidate for an error in a future major version. The conformance suite of `v1` has a
+valid case with the expected `warning` for every code.
+
+| Code | Spec | Finding | Text forbids it |
+| ---- | ---- | ------- | --------------- |
+| `lint.agent-step-reference` | 3.9 | `permissions.tools.*.resources` of an `Agent` manifest references `steps.<id>`; an `Agent` has no steps, so the reference cannot resolve. | yes ("MUST only be used in a step that depends on `<step-id>`") |
+| `lint.agent-iteration-reference` | 3.9 | The same field of an `Agent` manifest references `forEach.*`. | yes ("MUST only be used in the `task` and `env` values of a step that declares `forEach`") |
+| `lint.retries-exceed-agent-budget` | 5.6.1, 5.7 | A step's `retries` exceed `budget.resources.maxRetries` of the step's agent entry in `spec.agents`, while the workflow and step levels allow them. | yes ("MUST NOT exceed `budget.resources.maxRetries` if set"; "the effective limit is the minimum") |
+| `lint.retries-without-max-retries` | 5.6.1, 5.7 | A step has `retries` above `0` and no level sets `maxRetries`. Section 5.7 gives `maxRetries` the default `0`, section 5.6.1 limits `retries` only "if set": whether the step is retried depends on which sentence a runtime follows. | open: the text needs a decision |
+| `lint.input-default-not-allowed` | 5.3 | The `default` of an input is not one of its `enum` values or, for a `string` input, does not match its `pattern`. Inputs are validated before an execution starts, so executions that use the default would not start. | no (runtime rule) |
+| `lint.approval-without-approvers` | 7.6, 8.2 | An approval step, a rule with effect `requireApproval`, or `spec.approval` with `requiredFor` has no `approvers` or an empty list. The text does not say who may approve then. (A `requireApproval` shorthand without `spec.approval.approvers` is the error `policy.require-approval-without-approvers`.) | open: the text needs a decision |
+| `lint.action-key-unmatched` | 5.5.3, 5.5.4 | A key of `permissions.tools` (workflow or inline agent) or of `approval.requiredFor` matches no action of the workflow: it is no well-known action, no action group or member of one, no operation of a declared HTTP API, no `a2a.<agent-id>.send` of a remote agent, and its first segment names no MCP server that the workflow declares or uses. Typical cause: a misspelt key such as `prodution.deploy`, which removes the gate without an error. Not checked where the manifest does not show every action: workflows with an agent reference or with a built-in tool other than `shell` (its identifiers are implementation-defined), `Agent` and `Policy` manifests, and `environments.*.autoApprove`. | no |
+| `lint.data-policy-unknown-input` | 7.2 | `dataPolicy.inputs[].name` is not a declared input. | no |
+| `lint.data-policy-unknown-output` | 7.2 | `dataPolicy.outputs[].name` is not an output that a step declares (the implicit `answer` of an input step counts). | no |
+| `lint.approval-step-outputs` | 5.6.4 | An approval step declares `outputs`. | yes, as a statement ("Approval steps produce no outputs") |
+| `lint.input-step-output` | 5.6.4, 5.8.1 | An input step declares an output other than `answer`. | yes, as a statement ("Input steps provide the output `answer`") |
+| `lint.approval-condition-on-step-output` | 5.6.3, 12 | The `when` of an approval step reads `steps.<id>.outputs`. The condition is evaluated before the approval, and a step skipped by condition counts as completed for its dependents, so the step that wrote the output (for an agent step: the model) decides whether the gate exists. Conditions on `inputs` and `execution.environment` are not reported. | no (section 12 names the risk) |
+| `lint.workflow-version-not-a-range` | 5.6.6 | `workflow.version` of a workflow step is neither an exact SemVer version nor a range of the comparator grammar that SemVer libraries share (`^1.2.3`, `~1.2`, `>=1.0.0 <2.0.0`, `1.x`, `1.0.0 - 1.4.0`, alternatives with `\|\|`). The schema types the field as a non-empty string and the text does not define the range grammar. | open: the text needs a grammar |
+
+Items of the review that need no rule in `v1`, because its schema already rejects them:
+reference names that are not DNS-1123 labels (`agents[].ref.name`, `model.ref.name`,
+`policies.include[].name`, `workflow.ref` are `$defs/ObjectName`; `promptRef.name` is an opaque
+string by spec 3.13) and a policy condition without an operator (`$defs/MatchExpression` requires
+`key`, `operator` and `values`).
 
 ### Rules that need a runtime or other documents
 

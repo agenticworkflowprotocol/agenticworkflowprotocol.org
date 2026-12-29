@@ -1,0 +1,454 @@
+# Staged release of one service: build, test, release notes and risk assessment by an agent,
+# security scan, then dev, staging and production as child executions of service-deploy, then
+# publication and notification as tool steps. The agent only reads.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Workflow
+metadata:
+  name: service-release
+  labels:
+    example.com/part-of: release-pipeline
+spec:
+  version: 3.0.0
+  description: Build, assess, scan and roll out a service version through dev, staging and production.
+  owner:
+    team: release-engineering
+    contact: release-engineering@example.com
+    businessOwner: product-operations@example.com
+    technicalOwner: platform-team@example.com
+  classification: internal
+  purpose: Release a service version with a documented risk assessment and human release decision.
+  risk:
+    level: medium
+    category:
+      - operational
+      - availability
+  integrity:
+    digest: sha256:17e1c97fc53b625690ec79f7a341f0418b8219a99af44f5837e4afdad1db58d5
+  signature:
+    format: sigstore-bundle
+    ref: https://registry.example.com/awp/service-release/3.0.0.sigstore.json
+    identity: https://git.example.com/platform/awp-manifests/.ci/sign.yml@refs/heads/main
+  provenance:
+    format: slsa-provenance-v1
+    ref: https://registry.example.com/awp/service-release/3.0.0.intoto.jsonl
+  # Not expressible in v1: at most one execution per value of inputs.service (runtime feedback
+  # G116). The extension below is a placeholder; a runtime that does not know it ignores it
+  # (spec 3.3).
+  extensions:
+    x-example-concurrency:
+      key: inputs.service
+      policy: forbid
+  triggers:
+    - type: manual
+  inputs:
+    - name: service
+      type: string
+      required: true
+      pattern: "^[a-z][a-z0-9-]{1,40}$"
+      classification: public
+    - name: version
+      type: string
+      required: true
+      pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+      classification: public
+    - name: skipStagingSoak
+      type: boolean
+      default: false
+      description: Skip the 30 minute soak in staging. Needs the approval of a release manager (step approve-soak-skip).
+      classification: public
+  # The orchestration itself runs in an environment of its own; the stages run in theirs.
+  environment:
+    name: release
+  environments:
+    release:
+      autonomy: controlled
+  budget:
+    maxCostUsd: 15
+    maxSteps: 120
+    maxDuration: 14h
+    resources:
+      maxTokens: 800000
+      maxToolCalls: 150
+      maxRetries: 2
+      maxConcurrency: 2
+  secrets:
+    - name: REGISTRY_TOKEN
+      source: secret-manager
+      key: release/registry-push-token
+      scope:
+        - command
+    - name: SCM_TOKEN
+      source: secret-manager
+      key: release/scm-token
+      scope:
+        - scm
+    - name: CHAT_TOKEN
+      source: secret-manager
+      key: release/chat-token
+      scope:
+        - chat
+  # Not expressible in v1: one declaration of an MCP server shared by a workflow and a referenced
+  # Agent. scm is declared here for the tool step publish-notes and again in the Agent manifest
+  # for the agent's tool source; how the two declarations combine is not stated (runtime feedback
+  # G111).
+  mcpServers:
+    - name: scm
+      transport: streamable-http
+      url: https://mcp.example.com/scm
+      version: 4.2.0
+      auth:
+        secretRef: SCM_TOKEN
+    - name: chat
+      transport: streamable-http
+      url: https://mcp.example.com/chat
+      version: 1.9.3
+      auth:
+        secretRef: CHAT_TOKEN
+  actionGroups:
+    scm.read:
+      - scm.get_changelog
+      - scm.compare_refs
+      - scm.get_file_contents
+    release.publish:
+      - scm.create_release
+    # The release channel is a chat inside the organisation, so posting to it is not the
+    # well-known action external.communication (5.5.4) and dataPolicy can deny external transfer.
+    release.announce:
+      - chat.post_message
+  schemas:
+    ImageDigest:
+      type: string
+      pattern: "^sha256:[0-9a-f]{64}$"
+      maxLength: 71
+    ReleaseNotes:
+      type: string
+      minLength: 1
+      maxLength: 20000
+    Risk:
+      type: string
+      enum: [low, medium, high]
+    ScanSummary:
+      type: object
+      required: [critical, high]
+      properties:
+        critical: { type: integer, minimum: 0 }
+        high: { type: integer, minimum: 0 }
+  agents:
+    - id: assessor
+      ref:
+        name: release-manager
+        version: 2.0.0
+        digest: sha256:a0b03d67eac7b4e214914c7c0c48b16eee68c65c24f7ef0cf3b78424f7461d1f
+      permissions:
+        default: deny
+        tools:
+          scm.read:
+            allow: true
+            resources:
+              - "example-org/${{ inputs.service }}"
+        secrets:
+          - SCM_TOKEN
+      budget:
+        maxCostUsd: 4
+        resources:
+          maxToolCalls: 40
+  workflow:
+    # Not expressible in v1: a plain-text output with a schema. An output with a schema is parsed
+    # as JSON (5.6.4), so the digest is written as a JSON string, with quotes, or the step fails
+    # with handoffInvalid (runtime feedback G123).
+    - id: build
+      type: command
+      image: registry.example.com/platform/ci-builder:5.1@sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
+      command: ./ci/build.sh && jq -R . out/image.digest > "$AWP_OUTPUTS/artifactDigest" && cp out/previous.version "$AWP_OUTPUTS/previousVersion"
+      env:
+        SERVICE: "${{ inputs.service }}"
+        VERSION: "${{ inputs.version }}"
+      timeout: 30m
+      retries: 1
+      outputs:
+        - name: artifactDigest
+          classification: public
+          description: sha256 digest of the pushed container image.
+          schema:
+            $ref: "#/spec/schemas/ImageDigest"
+        - name: previousVersion
+          classification: public
+          description: The version that is released before this one.
+    - id: test
+      type: command
+      image: registry.example.com/platform/ci-builder:5.1@sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
+      command: ./ci/test.sh
+      env:
+        SERVICE: "${{ inputs.service }}"
+        ARTIFACT_DIGEST: "${{ steps.build.outputs.artifactDigest }}"
+      dependsOn:
+        - build
+      timeout: 45m
+      retries: 1
+    - id: assess
+      agent: assessor
+      task: |
+        Service example-org/${{ inputs.service }}: read the changelog and the diff between
+        ${{ steps.build.outputs.previousVersion }} and ${{ inputs.version }}.
+        Write customer-facing release notes and assess the risk of the release.
+      dependsOn:
+        - build
+      timeout: 20m
+      retries: 1
+      outputs:
+        - name: releaseNotes
+          classification: public
+          description: Release notes in Markdown, for customers.
+          schema:
+            $ref: "#/spec/schemas/ReleaseNotes"
+          onInvalid: retry
+        - name: risk
+          description: "Exactly one of: low, medium, high."
+          schema:
+            $ref: "#/spec/schemas/Risk"
+          onInvalid: retry
+        - name: riskRationale
+          description: Two or three sentences why this risk level was chosen.
+    - id: scan
+      type: command
+      image: registry.example.com/security/image-scanner:2.14@sha256:9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0
+      # Exit status 0 whenever the scan ran; findings are data. A scanner that cannot run fails
+      # the step, so the two cases end in different failed steps.
+      command: >-
+        scan-image --format json "$IMAGE" > /workspace/tmp/report.json &&
+        jq '{critical: ([.findings[] | select(.severity == "critical")] | length),
+        high: ([.findings[] | select(.severity == "high")] | length)}'
+        /workspace/tmp/report.json > "$AWP_OUTPUTS/summary"
+      env:
+        IMAGE: "registry.example.com/services/${{ inputs.service }}@${{ steps.build.outputs.artifactDigest }}"
+      dependsOn:
+        - build
+      timeout: 20m
+      retries: 2
+      outputs:
+        - name: summary
+          description: Number of critical and high findings.
+          schema:
+            $ref: "#/spec/schemas/ScanSummary"
+    # Not expressible in v1: a condition that stops the execution. A condition can only skip, and
+    # a skipped step lets its dependents run (5.6.3), so a command step fails on purpose to stop
+    # the release (runtime feedback G120).
+    - id: scan-gate
+      type: command
+      image: registry.example.com/platform/ci-builder:5.1@sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
+      command: test "$CRITICAL_COUNT" -eq 0
+      env:
+        CRITICAL_COUNT: "${{ steps.scan.outputs.summary.critical }}"
+      dependsOn:
+        - scan
+      timeout: 1m
+    - id: deploy-dev
+      type: workflow
+      dependsOn:
+        - test
+        - assess
+        - scan-gate
+      timeout: 1h
+      workflow:
+        ref: service-deploy
+        version: 2.0.0
+        digest: sha256:4fb8f83eb76c0b4f7740952f069e72c24a1008c952f641f3ff5b354eab8dbc96
+        inputs:
+          service: "${{ inputs.service }}"
+          version: "${{ inputs.version }}"
+          artifactDigest: "${{ steps.build.outputs.artifactDigest }}"
+          targetEnvironment: dev
+          risk: "${{ steps.assess.outputs.risk }}"
+        wait: true
+        # Not expressible in v1: the environment of a child execution (runtime feedback G101).
+        # The extension is a placeholder; the child checks the environment in its first step.
+        extensions:
+          x-example-environment: dev
+      outputs:
+        - name: executionId
+        - name: status
+    # Not expressible in v1: a restriction on who may set an input (runtime feedback G115). The
+    # flag is honoured only after this approval.
+    - id: approve-soak-skip
+      type: approval
+      dependsOn:
+        - deploy-dev
+      when: inputs.skipStagingSoak == true
+      timeout: 2h
+      approval:
+        approvers:
+          - role: release-manager
+        minApprovals: 1
+        timeout: 2h
+        onTimeout: fail
+        message: "Skip the staging soak for ${{ inputs.service }} ${{ inputs.version }} (${{ steps.build.outputs.artifactDigest }})?"
+    - id: deploy-staging
+      type: workflow
+      dependsOn:
+        - deploy-dev
+        - approve-soak-skip
+      timeout: 2h
+      workflow:
+        ref: service-deploy
+        version: 2.0.0
+        digest: sha256:4fb8f83eb76c0b4f7740952f069e72c24a1008c952f641f3ff5b354eab8dbc96
+        inputs:
+          service: "${{ inputs.service }}"
+          version: "${{ inputs.version }}"
+          artifactDigest: "${{ steps.build.outputs.artifactDigest }}"
+          targetEnvironment: staging
+          risk: "${{ steps.assess.outputs.risk }}"
+          skipSoak: "${{ inputs.skipStagingSoak }}"
+        wait: true
+        extensions:
+          x-example-environment: staging
+      outputs:
+        - name: executionId
+        - name: status
+    # The release decision (two release managers, security for a high risk) is part of the child
+    # execution: it is the only place where it also holds for a direct start of service-deploy,
+    # which v1 cannot forbid (runtime feedback G101).
+    - id: deploy-production
+      type: workflow
+      dependsOn:
+        - deploy-staging
+      timeout: 10h
+      workflow:
+        ref: service-deploy
+        version: 2.0.0
+        digest: sha256:4fb8f83eb76c0b4f7740952f069e72c24a1008c952f641f3ff5b354eab8dbc96
+        inputs:
+          service: "${{ inputs.service }}"
+          version: "${{ inputs.version }}"
+          artifactDigest: "${{ steps.build.outputs.artifactDigest }}"
+          targetEnvironment: production
+          risk: "${{ steps.assess.outputs.risk }}"
+          releaseNotes: "${{ steps.assess.outputs.releaseNotes }}"
+        wait: true
+        extensions:
+          x-example-environment: production
+      outputs:
+        - name: executionId
+        - name: status
+    - id: publish-notes
+      type: tool
+      dependsOn:
+        - deploy-production
+      tool:
+        server: scm
+        name: create_release
+      args:
+        repository: "example-org/${{ inputs.service }}"
+        tag: "v${{ inputs.version }}"
+        body: "${{ steps.assess.outputs.releaseNotes }}"
+      argsSchema:
+        type: object
+        required: [repository, tag, body]
+        additionalProperties: false
+        properties:
+          repository: { type: string, pattern: "^example-org/[a-z][a-z0-9-]{1,40}$", maxLength: 64 }
+          tag: { type: string, pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$", maxLength: 33 }
+          body:
+            $ref: "#/spec/schemas/ReleaseNotes"
+      timeout: 2m
+      outputs:
+        - name: release
+          classification: public
+          description: Result of the release creation, including its URL.
+    - id: notify
+      type: tool
+      dependsOn:
+        - publish-notes
+      tool:
+        server: chat
+        name: post_message
+      args:
+        channel: "#releases"
+        text: "${{ inputs.service }} ${{ inputs.version }} is live in production.\n\n${{ steps.assess.outputs.releaseNotes }}"
+      argsSchema:
+        type: object
+        required: [channel, text]
+        additionalProperties: false
+        properties:
+          channel: { type: string, enum: ["#releases"] }
+          text: { type: string, maxLength: 21000 }
+      timeout: 2m
+  permissions:
+    default: deny
+    tools:
+      shell.execute:
+        allow: true
+      workflow.start:
+        allow: true
+        resources:
+          - service-deploy
+      scm.read:
+        allow: true
+      release.publish:
+        allow: true
+      release.announce:
+        allow: true
+    network:
+      egress: deny
+      allowHosts:
+        - registry.example.com
+        - git.example.com
+        - mcp.example.com
+    filesystem:
+      read:
+        - /workspace
+      write:
+        - /workspace/out
+        - /workspace/tmp
+    secrets:
+      - REGISTRY_TOKEN
+      - SCM_TOKEN
+      - CHAT_TOKEN
+    environments:
+      - release
+  dataPolicy:
+    classification: internal
+    outputs:
+      - name: releaseNotes
+        classification: public
+      - name: artifactDigest
+        classification: public
+    restrictions:
+      # No step sends data to a party outside the organisation: release notes are published on
+      # the organisation's own source host and announced in its own chat.
+      externalTransfer: deny
+    residency:
+      allowed:
+        - EU
+    processing:
+      allowedProviders:
+        - example-cloud-eu
+  modelPolicy:
+    allowedProviders:
+      - example-cloud-eu
+    allowedModels:
+      - example-large
+    requirements:
+      approvalStatus: approved
+      encryption: true
+      region: EU
+      evaluationStatus: passed
+      modelRef: true
+  approval:
+    separationOfDuties:
+      enabled: true
+      rules:
+        - initiatorCannotApprove: true
+  policies:
+    git:
+      forcePush: deny
+      merge: deny
+    production:
+      deploy: deny
+  audit:
+    enabled: true
+    payload: metadata
+    integrity:
+      mode: hash-chain
+    retention:
+      days: 2555

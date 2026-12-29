@@ -1,0 +1,19 @@
+# Request for one release. version and digest are assertions: the runtime rejects the request
+# if the workflow in the object store is another one (spec 3.13, 10.1, 10.8).
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: WorkflowRun
+metadata:
+  generateName: service-release-checkout-api-
+  namespace: releases
+  labels:
+    release.example.com/service: checkout-api
+spec:
+  workflowRef:
+    name: service-release
+    version: 3.0.0
+    digest: sha256:17e1c97fc53b625690ec79f7a341f0418b8219a99af44f5837e4afdad1db58d5
+  inputs:
+    service: checkout-api
+    version: 4.7.0
+    skipStagingSoak: false
+  environment: release

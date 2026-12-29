@@ -17,11 +17,15 @@ import { parseAllDocuments, stringify, visit, isScalar, isCollection, LineCounte
 import { semanticCheck, KNOWN_PROFILES } from './semantic.mjs';
 import { MIGRATIONS, DEFAULT_MIGRATION_TARGET } from './migrate.mjs';
 import { checkCrds } from './crd.mjs';
+import { specBlockResults } from './spec-blocks.mjs';
+import { useCaseResults } from './use-cases.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const API_GROUP = 'awp.agenticworkflowprotocol.org';
 const VERSIONS = ['v1alpha1', 'v1alpha2', 'v1alpha3', 'v1alpha4', 'v1alpha5', 'v1'];
+// The version whose specification text is checked for complete manifests (conformance/spec-blocks.mjs).
+const SPEC_TEXT_VERSION = 'v1';
 
 const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false });
 const validators = new Map(VERSIONS.map(v => [
@@ -124,6 +128,12 @@ function parseArgs(argv) {
   return o;
 }
 
+/** The warning a valid case names in the index (`warning`), if the checker does not report it. */
+function missingWarning(test, result) {
+  const reported = result.diagnostics.some(d => d.severity === 'warning' && d.code === test.warning);
+  return test.warning !== undefined && !reported ? test.warning : undefined;
+}
+
 // v1alpha1 keeps its suite at the top of conformance/; later versions live in conformance/<version>/.
 const suiteDir = version => (version === VERSIONS[0] ? here : path.join(here, version));
 
@@ -140,8 +150,9 @@ function runVersion(version) {
     const errs = errorsOf(r);
     let ok; let detail = '';
     if (t.expect === 'valid') {
-      ok = errs.length === 0;
-      if (!ok) detail = formatDiag(errs[0]);
+      const missing = missingWarning(t, r);
+      ok = errs.length === 0 && missing === undefined;
+      if (!ok) detail = errs.length ? formatDiag(errs[0]) : `expected warning ${missing}, but it was not reported`;
     } else {
       const hit = errs.filter(e => e.code === t.code && (t.path === undefined || e.path === t.path || e.path.startsWith(t.path + '/')));
       const stray = errs.filter(e => e.code.split('.')[0] !== t.code.split('.')[0]);
@@ -217,6 +228,8 @@ function runSuite({ json }) {
   const results = [
     ...runs.flatMap(r => r.results),
     ...Object.keys(MIGRATIONS).flatMap(migratedExampleResults),
+    ...specBlockResults({ root, version: SPEC_TEXT_VERSION, validate: validateText }),
+    ...useCaseResults({ root, validate: validateText, load: loadManifests }),
     { id: 'crd:v1alpha3,v1alpha4,v1alpha5,v1', file: 'schema/crd', section: '3.10', expect: 'fresh', ok: crdProblems.length === 0, detail: crdProblems.join('; ') },
   ];
   const failed = results.filter(r => !r.ok);
@@ -255,25 +268,33 @@ function migrateFile(file, target) {
   return 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [cmd, ...rest] = process.argv.slice(2);
-  const o = parseArgs(rest);
-  if (cmd === 'run') process.exit(runSuite(o));
-  if (cmd === 'check' && o._.length) {
-    let bad = false; const all = [];
-    for (const f of o._) {
-      const r = validateFile(f, { profiles: o.profiles, verifyDigest: o.verifyDigest });
-      all.push(...r.diagnostics);
-      if (errorsOf(r).length) bad = true;
-    }
-    if (o.json) console.log(JSON.stringify({ valid: !bad, diagnostics: all }, null, 2));
-    else {
-      for (const d of all) console.log(formatDiag(d));
-      console.log(bad ? 'invalid' : 'valid');
-    }
-    process.exit(bad ? 1 : 0);
+/** Validates the files and prints the diagnostics. Returns the exit code. */
+function checkFiles(files, { profiles, verifyDigest, json }) {
+  const results = files.map(f => validateFile(f, { profiles, verifyDigest }));
+  const all = results.flatMap(r => r.diagnostics);
+  const bad = results.some(r => errorsOf(r).length > 0);
+  if (json) console.log(JSON.stringify({ valid: !bad, diagnostics: all }, null, 2));
+  else {
+    for (const d of all) console.log(formatDiag(d));
+    console.log(bad ? 'invalid' : 'valid');
   }
-  if (cmd === 'migrate' && o._.length === 1) process.exit(migrateFile(o._[0], o.to));
+  return bad ? 1 : 0;
+}
+
+const USAGE_ERROR = 2;
+
+function main(argv) {
+  const [cmd, ...rest] = argv;
+  const o = parseArgs(rest);
+  if (cmd === 'run') return runSuite(o);
+  if (cmd === 'check' && o._.length) return checkFiles(o._, o);
+  if (cmd === 'migrate' && o._.length === 1) return migrateFile(o._[0], o.to);
   console.error('usage: awp-check.mjs check [--profiles a,b] [--verify-digest] [--json] <file...> | run [--json] | migrate [--to <version>] <file>');
-  process.exit(2);
+  return USAGE_ERROR;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Not process.exit(): it ends the process before a pipe has taken all of stdout, which cut the
+  // JSON report of `run --json`. The exit code is set and the process ends when stdout is drained.
+  process.exitCode = main(process.argv.slice(2));
 }

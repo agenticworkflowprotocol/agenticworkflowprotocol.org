@@ -1,0 +1,82 @@
+# Conformance case 5.6.6-workflow-step-version-ranges
+# Spec section 5.6.6: workflow.version is an exact version or a range: comparators, caret, tilde, x-ranges, hyphen ranges and alternatives.
+# Expected: valid
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Workflow
+metadata:
+  name: conformance-base
+spec:
+  version: 1.0.0
+  owner:
+    team: conformance-team
+  classification: internal
+  risk:
+    level: low
+  inputs:
+    - name: repo
+      type: string
+      required: true
+  budget:
+    maxCostUsd: 1
+    maxSteps: 10
+    maxDuration: 10m
+    resources:
+      maxRetries: 2
+      maxConcurrency: 1
+  secrets:
+    - name: TOOLS_TOKEN
+      source: secret-manager
+      scope:
+        - tools
+  mcpServers:
+    - name: tools
+      transport: streamable-http
+      url: https://mcp.example.com/tools
+      auth:
+        secretRef: TOOLS_TOKEN
+  actionGroups:
+    tools.read:
+      - tools.read_file
+  agents:
+    - id: worker
+      model:
+        provider: ollama
+        name: qwen3
+      tools:
+        - type: mcp
+          server: tools
+  workflow:
+    - id: analyze
+      agent: worker
+      task: Analyze ${{ inputs.repo }}.
+      outputs:
+        - name: report
+    - id: apply
+      agent: worker
+      task: Apply ${{ steps.analyze.outputs.report }}.
+      dependsOn:
+        - analyze
+    - id: fix-exact
+      type: workflow
+      dependsOn:
+        - apply
+      workflow:
+        ref: cve-fixer
+        version: 1.0.0-rc.1+build.5
+    - id: fix
+      type: workflow
+      dependsOn:
+        - apply
+      workflow:
+        ref: cve-fixer
+        version: ">=0.5.0 <1.0.0 || ~1.2.3 || 2.x || 3.0.0 - 3.4.0"
+        digest: sha256:9b2f6c1e4d8a0b7c3e5f1a2d4c6b8e0f1a3c5e7b9d0f2a4c6e8b0d1f3a5c7e9b
+        inputs:
+          repoUrl: ${{ inputs.repo }}
+  permissions:
+    default: deny
+    tools:
+      tools.read:
+        allow: true
+      workflow.start:
+        allow: true

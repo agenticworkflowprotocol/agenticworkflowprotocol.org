@@ -1,0 +1,40 @@
+# Environment policy, included by service-deploy.
+# Not expressible in v1: a policy included for one environment only. Every rule is scoped with
+# environment.name instead (runtime feedback G118).
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Policy
+metadata:
+  name: deploy-staging
+spec:
+  version: 1.1.0
+  description: Guardrails for executions in the staging environment.
+  owner:
+    team: platform-governance
+    contact: platform-governance@example.com
+  integrity:
+    digest: sha256:bdc5583331d291409b820ae4d2ce780c5a07c2639f2dbe2a09ccbc3868c40424
+  signature:
+    format: sigstore-bundle
+    ref: https://registry.example.com/awp/policies/deploy-staging/1.1.0.sigstore.json
+    identity: https://git.example.com/platform/awp-policies/.ci/sign.yml@refs/heads/main
+  rules:
+    - id: staging-confidential-at-most
+      when:
+        - key: environment.name
+          operator: in
+          values: [staging]
+        - key: data.classification
+          operator: gt
+          values: [confidential]
+      effect: deny
+      message: Restricted data must not be processed in staging.
+    - id: staging-no-external-communication
+      when:
+        - key: environment.name
+          operator: in
+          values: [staging]
+        - key: action
+          operator: in
+          values: [external.communication]
+      effect: deny
+      message: Staging executions do not talk to stakeholders.

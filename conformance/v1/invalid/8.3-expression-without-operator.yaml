@@ -1,0 +1,23 @@
+# Conformance case 8.3-expression-without-operator
+# Spec section 8.3: A match expression has key, operator and values; extensions alone are not a condition.
+# Expected: invalid (schema.required at /spec/rules/0/when/0)
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Policy
+metadata:
+  name: conformance-policy
+spec:
+  version: 1.0.0
+  owner:
+    team: governance-team
+  rules:
+    - id: deploy-needs-approval
+      when:
+        - key: action
+          extensions:
+            x-example-note: no operator
+          values:
+            - production.deploy
+      effect: requireApproval
+      approval:
+        approvers:
+          - role: release-manager

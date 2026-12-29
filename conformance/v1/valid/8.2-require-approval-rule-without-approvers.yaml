@@ -1,0 +1,20 @@
+# Conformance case 8.2-require-approval-rule-without-approvers
+# Spec section 8.2: A rule with effect requireApproval whose approval names no approvers. Accepted in v1; validators SHOULD warn.
+# Expected: valid, with warning lint.approval-without-approvers
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Policy
+metadata:
+  name: conformance-policy
+spec:
+  version: 1.0.0
+  owner:
+    team: governance-team
+  rules:
+    - id: deploy-needs-approval
+      when:
+        - key: action
+          operator: in
+          values:
+            - production.deploy
+      effect: requireApproval
+      approval: {}

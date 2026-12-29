@@ -1,0 +1,72 @@
+# Organisation policy of the platform governance team. Profile: governance.
+# Owned by the platform: it applies "through the platform" (spec 8.1, 3.13 rule 5); the
+# workflow also names it in policies.include so that a reviewer sees it.
+#
+# Not expressible in v1: the organisation requirements "token and cost limits" and "audit trail
+# with hash chain". A rule can only deny or require approval for actions and model invocations
+# (8.2), so both stay in each workflow and nothing enforces them (runtime feedback G115).
+# Not expressible in v1: a rule condition on an input (the severity) or on a tool argument
+# (runtime feedback G97).
+# Not expressible in v1: separation of duties or an escalation for the approval of a rule
+# (runtime feedback G100, G112), and an approval step of the workflow that satisfies the rule, so
+# an approved plan is asked for again per action (runtime feedback G114).
+# Not expressible in v1: which tools `production.deploy` covers. The rules select on the group
+# name, and its members are set by the `actionGroups` of the workflow under control (5.5.4).
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Policy
+metadata:
+  name: no-autonomous-production-changes
+  namespace: sre
+spec:
+  version: 3.0.0
+  description: Nothing changes production without a person from the on-call rota approving the exact change.
+  owner:
+    team: platform-governance
+    contact: platform-governance@example.com
+  integrity:
+    digest: sha256:908eed9e8696e2839c8e6cc3646a2c085051f92cc7dca7b0e7074322eb953dc7
+  rules:
+    - id: production-change-needs-oncall
+      when:
+        - key: action
+          operator: in
+          values: [production.deploy]
+        - key: environment.name
+          operator: in
+          values: [production]
+      effect: requireApproval
+      approval:
+        approvers:
+          - role: sre-oncall
+          - role: sre-escalation
+        minApprovals: 1
+        timeout: 10m
+        onTimeout: reject
+      message: Production changes need the approval of the on-call engineer.
+    - id: no-shell-in-production
+      when:
+        - key: action
+          operator: in
+          values: [shell.execute]
+        - key: environment.name
+          operator: in
+          values: [production]
+      effect: deny
+      message: Shell access hides changes from action rules (spec 12); not allowed in production.
+    - id: only-known-environments
+      when:
+        - key: environment.name
+          operator: notIn
+          values: [staging, production]
+      effect: deny
+      message: Incident automation runs only in staging and production.
+    - id: confidential-data-stays-in-eu
+      when:
+        - key: data.classification
+          operator: gte
+          values: [confidential]
+        - key: destination.region
+          operator: notIn
+          values: [EU]
+      effect: deny
+      message: Confidential operations data is processed in the EU only.

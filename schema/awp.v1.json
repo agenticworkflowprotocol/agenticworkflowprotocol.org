@@ -3602,6 +3602,9 @@
         "concurrency": {
           "type": "integer",
           "minimum": 1
+        },
+        "extensions": {
+          "$ref": "#/$defs/Extensions"
         }
       },
       "required": [

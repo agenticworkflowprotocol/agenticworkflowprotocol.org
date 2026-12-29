@@ -167,7 +167,8 @@ every secret whose destination is an HTTP host.
 ### Execution identity as a credential (sections 5.4.4, 5.5.1, 7.9)
 
 Some destinations accept an identity token instead of a stored secret. A credential object
-(`mcpServers[].auth`, `auth` of a remote agent) MAY use, next to the `method` values of
+(`mcpServers[].auth`, `auth` of a remote agent, `spec.auth` of an `McpServer` of
+[AEP-0031](0031-mcp-server-kind.md)) MAY use, next to the `method` values of
 [AEP-0007](0007-mcp-connection-catalog.md):
 
 | Field | Type | Description |
@@ -179,12 +180,22 @@ Rules for `workloadIdentity`:
 
 1. No secret is stored or declared. The runtime issues a short-lived token for each execution (or
    attempt) and sets it outside the execution environment, like a delivered header.
-2. The token identifies the issuer (the runtime installation), the workflow (`metadata.name`,
-   `spec.version`, digest), the execution id and the actor of the execution (spec 10.1). Its
-   lifetime MUST NOT exceed the remaining time limit of the execution.
+2. The token identifies the issuer (the runtime installation), the scope of the workflow (in an
+   object store the namespace, spec 3.10), the workflow (`metadata.name`, `spec.version`, digest),
+   the execution id and the actor of the execution (spec 10.1). Without the scope, two workflows
+   with the same name in different scopes are the same subject to a destination. Its lifetime MUST
+   NOT exceed the remaining time limit of the execution.
 3. The destination validates the issuer and the audience. A token MUST NOT be accepted by the
    runtime itself or its gateways as their own credential.
 4. A runtime that cannot issue such tokens MUST reject the manifest.
+5. The runtime sends the token only to the endpoint of the credential object that declares it (the
+   MCP server or the remote agent), never to another destination, and only over TLS.
+6. `audiences` is written by the author, and every destination that trusts the issuer accepts a
+   token with its audience. A platform ceiling (above) MAY list the audiences that workflows of a
+   scope may request; a manifest that names another audience MUST be rejected, not adjusted. A
+   runtime implementing the `security` profile MUST have such a list or MUST derive the audience
+   from the endpoint of the credential object and reject a manifest whose `audiences` contain
+   anything else.
 
 This credential runs from the runtime to the destination. It is distinct from the short-lived
 credential in the implementer guidance below, which authenticates a step to the runtime's
@@ -382,6 +393,11 @@ ports, and no isolation class above `container` is deployed.
 8. Should a destination that a step itself connects to (for example the ticket system of a
    command step) be able to receive a `workloadIdentity` token as a delivered header? It would
    need a declaration outside `secrets`, because no secret is stored.
+9. A destination that returns request headers in its response (a debugging endpoint, an error
+   page that echoes the request) hands a delivered header or identity token to the step, which
+   rule 1 of `deliver.header` is meant to prevent. Should the specification say that the
+   destination of a delivered credential is trusted not to do this (a statement for the security
+   considerations), or should a runtime implementing `security` filter responses for the value?
 
 ## Decision
 

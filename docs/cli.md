@@ -216,6 +216,18 @@ specification:
 | `lint.shell-grants-sandbox` | info | 12 | `shell.execute` is allowed; this is equivalent to granting everything the sandbox can reach. Combine with `permissions.network` and `permissions.filesystem`. |
 | `lint.unpinned-reference` | info | 9.4 | An agent reference, policy include, prompt reference or agent card has no `digest`. |
 | `lint.unpinned-image` | warning (error with the `security` profile, code `security.image-not-pinned`) | 9.4 | A container image is not pinned by digest. |
+| `lint.agent-step-reference`, `lint.agent-iteration-reference` | warning | 3.9 | An `Agent` manifest references `steps.<id>` or `forEach.*`. |
+| `lint.retries-exceed-agent-budget`, `lint.retries-without-max-retries` | warning | 5.6.1, 5.7 | `retries` above the agent's `maxRetries`, or `retries` although no level sets `maxRetries`. |
+| `lint.input-default-not-allowed` | warning | 5.3 | The `default` of an input violates its own `enum` or `pattern`. |
+| `lint.approval-without-approvers` | warning | 7.6, 8.2 | An approval has no approvers: nobody can approve. |
+| `lint.approval-condition-on-step-output` | warning | 5.6.3, 12 | The `when` of an approval step reads a step output, so the step that wrote it decides whether the gate exists. |
+| `lint.approval-step-outputs`, `lint.input-step-output` | warning | 5.6.4 | An approval step declares outputs, or an input step an output other than `answer`. |
+| `lint.action-key-unmatched` | warning | 5.5.3, 5.5.4 | A key of `permissions.tools` or `approval.requiredFor` matches no action of the workflow (for example a misspelt key). |
+| `lint.data-policy-unknown-input`, `lint.data-policy-unknown-output` | warning | 7.2 | A `dataPolicy` entry names no declared input or step output. |
+| `lint.workflow-version-not-a-range` | warning | 5.6.6 | `workflow.version` is neither an exact version nor a range. |
+
+The rules from `lint.agent-step-reference` on apply to `v1` manifests only and are described in
+[schema/README.md](../schema/README.md#lint-warnings-of-v1).
 
 Implementations MAY add rules with their own prefix (`x-<vendor>.`); rule codes of this table MUST
 keep their meaning.

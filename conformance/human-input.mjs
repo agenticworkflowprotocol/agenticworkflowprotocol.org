@@ -42,3 +42,18 @@ export function checkInputStep(input, base, err, ptr) {
     err('input.default-mismatch', '5.8', ptr(...base, 'default'), schema ? 'default does not match answerSchema' : 'default MUST be a string when answerSchema is absent');
   }
 }
+
+/**
+ * 5.6.4, 5.8.1 (v1): an input step provides exactly the output `answer`. Another declared output is
+ * never produced. The published v1 checker accepted it, so this is a warning (v1 spec 14).
+ * @param {object} step an input step
+ * @param {(string|number)[]} base JSON pointer parts of the step
+ * @param {{warn: Function, ptr: Function}} report
+ */
+export function checkInputStepOutputs(step, base, { warn, ptr }) {
+  (step.outputs ?? []).forEach((output, j) => {
+    if (output.name !== 'answer') {
+      warn('lint.input-step-output', '5.6.4', ptr(...base, 'outputs', j, 'name'), `input step "${step.id}" declares output "${output.name}"; an input step provides only the output answer`);
+    }
+  });
+}

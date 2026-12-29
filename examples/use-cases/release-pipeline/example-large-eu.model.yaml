@@ -1,0 +1,48 @@
+# One object per model, owned by the team that governs model use (spec 6.1). Agents refer to
+# it by name; limits, price and approval live here and not in every agent.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Model
+metadata:
+  name: example-large-eu
+spec:
+  version: 3.1.0
+  description: Large general-purpose model on the EU endpoint of the provider.
+  owner:
+    team: platform-governance
+    contact: platform-governance@example.com
+  integrity:
+    digest: sha256:d68d206b21104f03aff8c586edc5a6ca804c9edae3ae5b2fce89ba0e36ee9c65
+  signature:
+    format: sigstore-bundle
+    ref: https://registry.example.com/awp/models/example-large-eu/3.1.0.sigstore.json
+    identity: https://git.example.com/platform/awp-policies/.ci/sign.yml@refs/heads/main
+  provider: example-cloud-eu
+  name: example-large
+  versions:
+    - "2026-08"
+  region: EU
+  limits:
+    contextTokens: 400000
+    maxOutputTokens: 32000
+  price:
+    inputPerMTok: 1.25
+    outputPerMTok: 10
+    effective: "2026-09-01"
+  approval:
+    status: approved
+    expires: "2027-06-30"
+    approvedBy: model-governance-board
+  riskClassification: medium
+  evaluation:
+    status: passed
+    ref: https://evals.example.com/reports/example-large-eu
+  allowedUseCases:
+    - summarization
+    - change-risk-assessment
+  defaults:
+    maxOutputTokens: 4096
+  profiles:
+    careful:
+      temperature: 0.1
+      reasoningEffort: high
+      maxOutputTokens: 8192

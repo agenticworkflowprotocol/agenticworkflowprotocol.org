@@ -4,22 +4,26 @@
 // objects instead of x- keys, and `status` is ignored. v1alpha4 has the layout of v1alpha3 plus
 // step conditions (`when`, conformance/conditions.mjs) and workflow steps. v1alpha5 adds tool steps
 // and handoff schemas (handoff-schemas.mjs), references by name (references.mjs), the kind Model
-// (models.mjs) and the policy syntax with match expressions (policy-syntax.mjs).
+// (models.mjs) and the policy syntax with match expressions (policy-syntax.mjs). v1 has the rules
+// of v1alpha5 plus HTTP APIs and lint warnings that the frozen alpha versions do not get
+// (workflow-lint.mjs, approvals.mjs, expressions.mjs).
 // Rule catalogue: schema/README.md. Every diagnostic has a stable `code`.
 // Runs on documents that already passed the structural schema of their apiVersion; fields that
 // only exist in v1alpha2 (forEach) cannot reach these rules in a v1alpha1 document.
 
 import { createHash } from 'node:crypto';
+import { checkRuleApprovers } from './approvals.mjs';
 import { checkInputStep } from './human-input.mjs';
 import { checkStepCondition } from './conditions.mjs';
+import { checkAgentExpressions, expressionReferences } from './expressions.mjs';
 import { checkSchema, checkSchemaRecursion, schemaExcludesPath } from './handoff-schemas.mjs';
 import { checkModelManifest, checkModelObject, checkModelRefRequirement } from './models.mjs';
 import { checkPolicyRules, checkPolicyShorthands } from './policy-syntax.mjs';
 import { checkAgentReferencePins, checkWorkflowStepPin } from './references.mjs';
+import { checkWorkflowLint } from './workflow-lint.mjs';
 
 export const KNOWN_PROFILES = ['core', 'governance', 'audit', 'security', 'mcp', 'a2a', 'interaction', 'http'];
 
-const EXPR_RE = /\$\{\{([\s\S]*?)\}\}/g;
 // The Expression pattern of the v1alpha5 schema. The strings inside the `args` of a tool step are
 // expression-enabled but not typed by the structural schema, so the same grammar is applied here.
 const EXPRESSION_V1ALPHA5_RE = /^(?:(?!\$\{\{)[\s\S]|\$\{\{ *(?:inputs\.[a-zA-Z][a-zA-Z0-9_-]{0,62}|steps\.[a-z][a-z0-9-]{0,62}\.outputs\.[^\s.{}$]+(?:\.[a-zA-Z0-9_-]{1,63})*|execution\.id|execution\.environment|forEach\.index|forEach\.item(?:\.[a-zA-Z0-9_-]{1,63})*) *\}\})*$/;
@@ -252,6 +256,8 @@ export function semanticCheck(doc, opts = {}) {
   const kind = doc.kind;
   const spec = doc.spec ?? {};
   const v5 = V1ALPHA5_RULES.has(doc.apiVersion);
+  // Lint rules added after v1 was published; the alpha versions are frozen and keep their results.
+  const v1 = doc.apiVersion === V1;
   const rules = { err, warn, ptr, schemas: isObj(spec.schemas) ? spec.schemas : {} };
   const { fields: gov, base } = governanceOf(doc);
 
@@ -369,6 +375,7 @@ export function semanticCheck(doc, opts = {}) {
     if (spec.humanInput) needProfile('interaction', 'spec.humanInput', '/spec/humanInput', '3.3');
     if (v5) checkModelObject(spec.model, ['spec', 'model'], rules);
     if (v5 && profiles.has('security')) checkAgentReferencePins(spec, ['spec'], rules);
+    if (v1) checkAgentExpressions(spec.permissions, rules);
   }
 
   if (kind === 'Model') {
@@ -384,6 +391,7 @@ export function semanticCheck(doc, opts = {}) {
       seen.add(r.id);
     });
     if (v5) checkPolicyRules(spec.rules ?? [], rules);
+    if (v1) checkRuleApprovers(spec.rules ?? [], rules);
   }
 
   if (kind === 'Workflow') {
@@ -494,9 +502,7 @@ export function semanticCheck(doc, opts = {}) {
     };
     // `iterating`: the field belongs to a step with forEach, so forEach.* references are allowed (3.9).
     const checkExpr = (str, path, stepId, iterating = false) => {
-      if (typeof str !== 'string') return;
-      for (const m of str.matchAll(EXPR_RE)) {
-        const ref = m[1].trim();
+      for (const ref of expressionReferences(str)) {
         let mm;
         if (/^forEach\./.test(ref)) {
           if (!iterating) err('expr.iteration-outside-forEach', '3.9', path, `${ref} is only allowed in task and env of a step that declares forEach`);
@@ -588,6 +594,8 @@ export function semanticCheck(doc, opts = {}) {
     if (spec.permissions === undefined && profiles.has('security')) {
       warn('lint.permissions-absent', '7.5.3', '/spec', 'no spec.permissions: every action of exposed tools is allowed by permissions');
     }
+
+    if (v1) checkWorkflowLint(spec, rules);
   }
   return out;
 }

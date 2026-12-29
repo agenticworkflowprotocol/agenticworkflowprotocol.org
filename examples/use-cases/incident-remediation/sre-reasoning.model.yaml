@@ -1,0 +1,46 @@
+# Model object owned by the governance team (spec 6.1). Agents reference it by name.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Model
+metadata:
+  name: sre-reasoning
+  namespace: sre
+spec:
+  version: 1.2.0
+  description: Model approved for incident diagnosis and post-mortem drafts.
+  owner:
+    team: platform-governance
+    contact: platform-governance@example.com
+  integrity:
+    digest: sha256:1f916f4a41c76fb9e0264a1ddaded87ff1c4099e19efe36553298dbcf725e7df
+  provider: example-cloud-eu
+  name: example-large
+  versions: ["2026-09"]
+  region: EU
+  limits:
+    contextTokens: 200000
+    maxOutputTokens: 32000
+  price:
+    inputPerMTok: 3.0
+    outputPerMTok: 15.0
+    effective: "2026-10-01"
+  approval:
+    status: approved
+    expires: "2027-06-30"
+    approvedBy: model-governance-board
+  riskClassification: medium
+  evaluation:
+    status: passed
+    ref: https://evals.example.com/reports/sre-reasoning-1.2
+  allowedUseCases:
+    - incident-diagnosis
+    - post-mortem-draft
+  defaults:
+    maxOutputTokens: 4096
+    temperature: 0.2
+  profiles:
+    careful:
+      temperature: 0
+      reasoningEffort: high
+    draft:
+      maxOutputTokens: 8192
+      reasoningEffort: medium

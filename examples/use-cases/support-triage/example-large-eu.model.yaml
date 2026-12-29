@@ -1,0 +1,48 @@
+# Model object owned by the model board (spec 6.1). Agents reference it by name.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Model
+metadata:
+  name: example-large-eu
+  namespace: support
+spec:
+  version: 1.0.0
+  owner:
+    team: model-board
+    contact: model-board@example.com
+  integrity:
+    digest: sha256:0473012c655877577cd0c3bc29ce02d37ed22d272ad59a0a7385a7274302415a
+  provider: example-cloud-eu
+  name: example-large
+  versions: ["2026-10"]
+  region: EU
+  limits:
+    contextTokens: 128000
+    maxOutputTokens: 16000
+  price:
+    # Not expressible in v1: a budget in the currency of the price. Budgets are in US dollars only
+    # (spec 5.7), and how a EUR price counts against maxCostUsd is not stated (runtime feedback
+    # G109).
+    currency: EUR
+    inputPerMTok: 1.8
+    outputPerMTok: 5.4
+  approval:
+    status: approved
+    expires: "2027-06-30"
+    approvedBy: model-board@example.com
+  riskClassification: medium
+  evaluation:
+    status: passed
+    ref: https://evals.example.com/reports/example-large-2026
+  allowedUseCases:
+    - classification
+    - customer-communication
+  defaults:
+    maxOutputTokens: 1024
+    temperature: 0.2
+  profiles:
+    classify:
+      temperature: 0
+      maxOutputTokens: 300
+    draft:
+      temperature: 0.3
+      maxOutputTokens: 2000

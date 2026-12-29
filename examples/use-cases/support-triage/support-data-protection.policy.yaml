@@ -1,0 +1,51 @@
+# Data protection rules for the support workflows.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Policy
+metadata:
+  name: support-data-protection
+  namespace: support
+spec:
+  version: 1.0.0
+  description: Personal data stays in the EU; payment data reaches no model and no tool.
+  owner:
+    team: data-protection
+    contact: dpo@example.com
+  integrity:
+    digest: sha256:19f6bc2bf2ad9f3fc26a756bdb38c2cb9a04dfbb03428fde421b86b01d4e81fa
+  rules:
+    - id: personal-data-stays-in-eu
+      when:
+        - key: data.classification
+          operator: in
+          values: [personal, sensitive]
+        - key: destination.region
+          operator: notIn
+          values: [EU]
+      effect: deny
+      message: Personal data must only be processed in the EU.
+    # Not expressible in v1: a data class of its own for payment data. It is mapped to the class
+    # "restricted". The rule has no "action" key, so it is also evaluated before every model
+    # invocation (spec 8.3). The one exception is the scrub step, a command without a model that
+    # removes the payment data.
+    - id: no-payment-data-outside-scrub
+      when:
+        - key: data.classification
+          operator: gte
+          values: [restricted]
+        - key: step.id
+          operator: notIn
+          values: [scrub]
+      effect: deny
+      message: Payment data must not reach a model, a tool or a remote agent.
+    # The remote translation agent may only be used by the translate step, whose task contains
+    # nothing but the reply text.
+    - id: translator-only-from-translate-step
+      when:
+        - key: action
+          operator: in
+          values: [a2a.translator.send]
+        - key: step.id
+          operator: notIn
+          values: [translate]
+      effect: deny
+      message: The translation agent may only be contacted by the translate step.
