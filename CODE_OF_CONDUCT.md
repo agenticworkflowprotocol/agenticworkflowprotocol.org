@@ -44,16 +44,14 @@ taking care of them is part of acting responsibly in this community:
 
 * Everyone who contributes a change that affects what a valid manifest is or how it is shown (the
   specification of an API version, a JSON Schema, the conformance suite, the reference checker or
-  `migrate`) MUST also open the matching pull requests in
-  [`awp-validator`](https://github.com/agenticworkflowprotocol/awp-validator) and [`awp-editor`](https://github.com/agenticworkflowprotocol/awp-editor), and link them in the pull request of the change.
-  This holds for every contributor: people, maintainers and agents working on their behalf.
-* The change is not merged before both pull requests exist and their tests pass. They are merged
-  together: the validator first, then the editor, which builds on it.
-* If a tool needs no change, the pull request says so and why (for example a Draft AEP or an
-  editorial fix that changes no schema), instead of a link.
+  `migrate`) MUST make the reference validator and the editor work with it in the same pull
+  request. Both live in this repository (`packages/validator`, `packages/editor`), and their tests
+  run on the pull request. This holds for every contributor: people, maintainers and agents
+  working on their behalf.
+* The change is not merged before these tests pass.
 * A contributor who cannot make the change in a tool says so in the pull request and asks for
-  help there; a maintainer or another contributor then provides the missing pull request. Leaving
-  it out silently is not acceptable.
+  help there; a maintainer or another contributor then adds the missing part. Leaving it out
+  silently is not acceptable.
 
 How to do it is described in [CONTRIBUTING.md](CONTRIBUTING.md#changes-reach-the-validator-and-the-editor)
 and, step by step, in [AGENTS.md](AGENTS.md#new-api-versions). Maintainers enforce this rule in

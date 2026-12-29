@@ -8,6 +8,10 @@ API versions (`v1alpha1`, ...) are versioned separately, see [GOVERNANCE.md](GOV
 
 ## [Unreleased]
 
+### Changed
+
+- **One repository.** The reference validator (`@agenticworkflowprotocol/validator`) and the editor (`@agenticworkflowprotocol/editor`) moved into this repository as `packages/validator` and `packages/editor` (npm workspaces). The former repositories `awp-validator` and `awp-editor` are archived. A change to the specification, the schemas or the conformance suite and the matching changes to both tools are now one pull request, and the workflow `packages` tests the tools against the specification of the same commit. The validator no longer keeps a committed copy of the specification files (`vendor/awp/` is generated). Both packages keep their names and stay at version 1.0.1; nothing was released for the move. Release tags are `validator-v<version>` and `editor-v<version>` from now on (`.github/workflows/publish.yml`). CONTRIBUTING.md, the Code of Conduct and AGENTS.md describe the one-pull-request rule that replaces the three linked pull requests.
+
 ### Fixed
 
 - Schema `v1` (erratum): `forEach` accepts `extensions`, which spec section 3.3 gives every object in `spec` (section 5.6.5 lists the field, section 14.6 records the change; CRDs regenerated). The erratum makes manifests valid that the schema rejected: a validator built on the earlier schema rejects a manifest that uses the field.

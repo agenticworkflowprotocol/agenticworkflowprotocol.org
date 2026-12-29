@@ -28,31 +28,28 @@ never changes them.
 
 **2. Extend the validator and the editor in the same change.** This is a rule for every contributor
 ([Code of Conduct](CODE_OF_CONDUCT.md#responsibility-for-the-whole-project)), not only for new API
-versions: a change to a schema, the conformance suite, the reference checker or `migrate` comes
-with pull requests to both tools. Check out both repositories next to
-this one, on a new branch from `origin/main`:
+versions: a change to a schema, the conformance suite, the reference checker or `migrate` makes
+both tools work with it in the same pull request. They live in this repository as npm workspaces
+(`npm ci` in the root installs them; `npm run test:all` runs everything).
 
-```sh
-git clone https://github.com/agenticworkflowprotocol/awp-validator ../awp-validator
-git clone https://github.com/agenticworkflowprotocol/awp-editor ../awp-editor
-```
-
-- `awp-validator`: add the version to `API_VERSIONS` in `src/versions.js` (oldest first), copy the
-  artefacts with `node scripts/sync-spec.mjs ../agenticworkflowprotocol.org` (never edit
-  `vendor/` by hand; review the diff; a new module under `conformance/` must be listed in `SOURCES`
-  of that script), add the schema import in `src/browser.js`, the export
-  `./schema/<version>.json` in `package.json`, the type in `types/index.d.ts` and tests that run its
-  conformance suite. If it becomes the current version, also set `API_VERSION`, the default `schema`
-  (`src/index.js`, `src/browser.js`, `./schema.json`) and the starter manifest in `site/app.js`.
-- `awp-editor`: render the new fields (`src/model/`, `src/ui/`), add the version where the model
-  distinguishes layouts (for example `KRM_VERSIONS` in `src/model/index.js`), add its examples to
-  `EXAMPLE_SETS` in `scripts/build.mjs` and tests in `test/`. If it becomes the current version, it
-  is the example set at `examples/` and the starter in `site/app.js`; older sets move to
-  `examples/<version>/`.
-- Both: update `README.md`, add a CHANGELOG section and bump `version` in `package.json` (a changed
-  default is a breaking change). Run `npm test` in each repository. Pushing a new version to
-  `main` publishes it, so release the validator first and then point the editor to it; never push
-  without an explicit request.
+- `packages/validator`: add the version to `API_VERSIONS` in `src/versions.js` (oldest first), add
+  the schema import in `src/browser.js`, the export `./schema/<version>.json` in `package.json`,
+  the type in `types/index.d.ts` and tests that run its conformance suite. `vendor/awp/` is
+  generated from this repository by `scripts/sync-spec.mjs` on every build and test and is not
+  committed (never edit it; a new module under `conformance/` is found through the imports of
+  `semantic.mjs` and `migrate.mjs`). If the version becomes the current one, also set
+  `API_VERSION`, the default `schema` (`src/index.js`, `src/browser.js`, `./schema.json`) and the
+  starter manifest in `site/app.js`.
+- `packages/editor`: render the new fields (`src/model/`, `src/ui/`), add the version where the
+  model distinguishes layouts (for example `KRM_VERSIONS` in `src/model/index.js`), add its
+  examples to `EXAMPLE_SETS` in `scripts/build.mjs` and tests in `test/`. If it becomes the current
+  version, it is the example set at `examples/` and the starter in `site/app.js`; older sets move
+  to `examples/<version>/`.
+- Both: update the package's `README.md`. A release needs a new `version` in the package's
+  `package.json` and a section in the package's `CHANGELOG.md` (a changed default is a breaking
+  change); without a new version nothing is published. Merging a new version to `main` publishes
+  it (`.github/workflows/publish.yml`, the validator before the editor), so bump a version only
+  on an explicit request.
 - In this repository: the website (banners in `site/scripts/sync-content.mjs`, sidebar and version
   selector, `specification/versioning.md`), `spec/README.md`, the README and the Quickstart name
   the current version, and `npm run check:examples` passes in `site/`.

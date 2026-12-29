@@ -1,0 +1,7 @@
+# Cloudflare Pages project of validator.agenticworkflowprotocol.org.
+# Set in the Pages dashboard (the project builds the repository of the specification):
+#   build command: npm ci && npm run build --workspace packages/validator
+#   build output directory: packages/validator/dist/site
+name = "awp-validator"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "dist/site"
