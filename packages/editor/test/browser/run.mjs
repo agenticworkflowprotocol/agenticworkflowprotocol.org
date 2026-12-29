@@ -58,6 +58,8 @@ const viewerText = (p, selector) => p.evaluate((sel) => {
   check((await viewerText(p, '.title'))[0]?.startsWith('hello-workflow'), 'editor shows the starter manifest in the viewer');
   check((await viewerText(p, '.node')).length === 2, 'step graph has two nodes');
   check((await viewerText(p, '.head .badge.ok')).some((t) => t.startsWith('valid')), 'starter manifest is valid');
+  const overflow = await p.evaluate(() => document.documentElement.scrollHeight - document.querySelector('main').getBoundingClientRect().bottom - scrollY);
+  check(overflow < 40, `the page ends below the editor, without empty space to scroll (${Math.round(overflow)} px after main)`);
 
   await p.locator('awp-editor .cm-content').click();
   await p.keyboard.press(process.platform === 'darwin' ? 'Meta+End' : 'Control+End');
