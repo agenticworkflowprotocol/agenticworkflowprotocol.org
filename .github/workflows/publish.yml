@@ -6,6 +6,8 @@
 # do not change a version only run the check and stop. To release: bump "version" in the package's
 # package.json, add the entry to the package's CHANGELOG.md, merge to main. The validator is
 # released before the editor, because the editor depends on an exact validator version.
+# The repository, the validator and the editor carry one version (scripts/check-versions.mjs);
+# after the packages the job `repository` tags the commit v<version>.
 #
 # npm authentication: trusted publishing (OIDC). The trusted publisher of each package on
 # npmjs.com must name this repository and the workflow file publish.yml; do not rename this file.
@@ -128,3 +130,29 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public --provenance
+
+  # The release of the repository as a whole: tag v<version> with the notes of CHANGELOG.md.
+  repository:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag and create the GitHub release of the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/check-versions.mjs
+          version="$(node -p 'require("./package.json").version')"
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $tag exists: nothing to do."
+            exit 0
+          fi
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > notes.md
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "AWP $version" --notes-file notes.md

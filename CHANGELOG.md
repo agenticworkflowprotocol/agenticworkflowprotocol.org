@@ -8,7 +8,14 @@ API versions (`v1alpha1`, ...) are versioned separately, see [GOVERNANCE.md](GOV
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-29
+
+The first release of the repository as a whole. It lists everything that came before, because the
+repository had no release number until now.
+
 ### Changed
+
+- **One release number.** The repository (specification, schemas, conformance suite), the validator and the editor are released together and carry the same version: release `1.0.3` is tag `v1.0.3`, `@agenticworkflowprotocol/validator@1.0.3` and `@agenticworkflowprotocol/editor@1.0.3`. `npm test` fails when the three versions differ or a changelog has no section for the version (`scripts/check-versions.mjs`). The release number is not the API version: manifests still say `apiVersion: awp.agenticworkflowprotocol.org/v1`.
 
 - **More rules are enforced.** The new checks `dco` (every commit of a pull request is signed off) and `title` (the title is a Conventional Commit title) are required on `main`, next to `docs` (workflow `pull-request`, `scripts/check-pr-commits.mjs`). The repository allows only squash merges and deletes a branch after its merge. New files `MAINTAINERS.md` and `.github/CODEOWNERS`. GOVERNANCE.md ("How changes are reviewed") says what the repository enforces; an approving review by a person is still not required.
 
@@ -17,6 +24,8 @@ API versions (`v1alpha1`, ...) are versioned separately, see [GOVERNANCE.md](GOV
 - **One repository.** The reference validator (`@agenticworkflowprotocol/validator`) and the editor (`@agenticworkflowprotocol/editor`) moved into this repository as `packages/validator` and `packages/editor` (npm workspaces). The former repositories `awp-validator` and `awp-editor` are archived. A change to the specification, the schemas or the conformance suite and the matching changes to both tools are now one pull request, and the workflow `packages` tests the tools against the specification of the same commit. The validator no longer keeps a committed copy of the specification files (`vendor/awp/` is generated). Both packages keep their names. Nothing was released with the move itself; version 1.0.2 of both packages is the first release from this repository (same behaviour as 1.0.1, package metadata and READMEs point here). Release tags are `validator-v<version>` and `editor-v<version>` from now on (`.github/workflows/publish.yml`). CONTRIBUTING.md, the Code of Conduct and AGENTS.md describe the one-pull-request rule that replaces the three linked pull requests.
 
 ### Fixed
+
+- Editor: the page no longer scrolls into empty space below the editor (see `packages/editor/CHANGELOG.md`).
 
 - Schema `v1alpha2`: the same approval step fix as in `v1alpha1`, and the editorial note on schedule inputs in spec section 5.2.
 

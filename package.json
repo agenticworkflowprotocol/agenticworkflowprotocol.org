@@ -1,6 +1,6 @@
 {
-  "name": "awp-conformance",
-  "version": "0.0.0",
+  "name": "agenticworkflowprotocol",
+  "version": "1.0.3",
   "private": true,
   "description": "Agentic Workflow Protocol: reference checker and conformance suite (root), validator and editor (packages/).",
   "license": "Apache-2.0",
@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node conformance/awp-check.mjs run",
+    "test": "node scripts/check-versions.mjs && node conformance/awp-check.mjs run",
     "test:packages": "npm test --workspace packages/validator && npm test --workspace packages/editor",
     "build:packages": "npm run build --workspace packages/validator && npm run build --workspace packages/editor",
     "test:all": "npm test && npm run test:packages"
