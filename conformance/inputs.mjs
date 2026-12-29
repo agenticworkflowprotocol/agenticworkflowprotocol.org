@@ -1,11 +1,19 @@
 // Lint rules for workflow input declarations (v1 spec 5.3).
 
-import { isDeepStrictEqual } from 'node:util';
+// Equality of two JSON values. Written out instead of node:util, so that the rules also run in a
+// browser (the validator package bundles this module).
+function sameJson(a, b) {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && sameJson(a[key], b[key]));
+}
 
 /** Why a default value is not an allowed value of its own input, or undefined if it is. */
 function defaultProblem(input) {
   const { default: value, pattern } = input;
-  if (Array.isArray(input.enum) && !input.enum.some(allowed => isDeepStrictEqual(allowed, value))) {
+  if (Array.isArray(input.enum) && !input.enum.some(allowed => sameJson(allowed, value))) {
     return 'is not one of the enum values';
   }
   if (input.type !== 'string' || typeof pattern !== 'string' || typeof value !== 'string') return undefined;

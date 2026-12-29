@@ -237,12 +237,13 @@ test('v1: the stable version has the content of v1alpha5, migration from every a
   const codes = validateText(stringify(flow)).documents[0].diagnostics.filter((d) => d.severity === 'error').map((d) => d.code);
   assert.deepEqual(codes, ['expr.field-access-without-schema']);
   // Apart from $id, title, description, the apiVersion constants and the additions to v1
-  // (spec 14.6: HTTP APIs) the two schemas are the same.
+  // (spec 14.6: HTTP APIs, `forEach.extensions`) the two schemas are the same.
   const normalised = (s) => {
     const copy = structuredClone(s);
     delete copy.$defs.HttpApi;
     delete copy.$defs.HttpOperation;
     delete copy.$defs.WorkflowSpec.properties.httpApis;
+    delete copy.$defs.ForEach.properties.extensions;
     copy.$defs.ToolCall.description = '';
     copy.$defs.ToolCall.properties.server.description = '';
     return JSON.stringify(copy).replaceAll('v1alpha5', 'v1');

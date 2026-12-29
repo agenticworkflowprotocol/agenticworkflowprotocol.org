@@ -6,6 +6,12 @@ All notable changes are documented in this file. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- With the specification of this commit: 13 lint warnings for `v1` manifests that validate and
+  cannot work as written (see the changelog of the repository), and `forEach.extensions` in the
+  `v1` schema. Not released yet.
+
 ### Changed
 
 - The package moved into the repository of the specification
