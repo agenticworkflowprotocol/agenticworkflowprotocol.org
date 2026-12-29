@@ -1,20 +1,15 @@
 # Tests the validator and the editor (packages/) against the specification of the same commit.
 # A change to the schema, the semantic rules, the conformance suite or the examples is tested with
-# both packages in the same pull request. Uses GitHub-hosted runners only.
+# both packages in the same pull request. The jobs are required status checks of main (ruleset
+# "default"). Uses GitHub-hosted runners only.
 name: packages
 
 on:
   push:
     branches: [main]
+  # No path filter: the jobs are required checks of main, and a required check that does not start
+  # blocks the pull request.
   pull_request:
-    paths:
-      - 'packages/**'
-      - 'schema/**'
-      - 'conformance/**'
-      - 'spec/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/packages.yml'
   workflow_dispatch:
 
 permissions:

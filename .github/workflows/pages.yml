@@ -6,16 +6,9 @@ name: pages
 on:
   push:
     branches: [main]
+  # No path filter: the job is a required check of main, and a required check that does not start
+  # blocks the pull request.
   pull_request:
-    paths:
-      - 'site/**'
-      - 'spec/**'
-      - 'docs/**'
-      - 'schema/**'
-      - 'conformance/**'
-      - 'CHANGELOG.md'
-      - 'CNAME'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
