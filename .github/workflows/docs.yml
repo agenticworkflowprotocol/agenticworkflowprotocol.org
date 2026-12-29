@@ -1,0 +1,27 @@
+# Requires documentation with every code change (AGENTS.md, "Rules for every change", rule 2).
+# The job is a required status check of main. Uses GitHub-hosted runners only.
+name: docs
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Code changes come with documentation
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-pr-docs.mjs "$BASE"

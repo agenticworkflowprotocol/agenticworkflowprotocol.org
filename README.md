@@ -137,7 +137,10 @@ public statement of the supported conformance profiles.
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) (DCO sign-off,
-Conventional Commits) and the [Code of Conduct](CODE_OF_CONDUCT.md). How decisions are made is
+Conventional Commits) and the [Code of Conduct](CODE_OF_CONDUCT.md). The binding rules for every
+change, for people and for agents, are in [AGENTS.md](AGENTS.md#rules-for-every-change): one pull
+request per concern, documentation together with the code, a stated benefit, and green checks
+before the merge. How decisions are made is
 described in [GOVERNANCE.md](GOVERNANCE.md). Security issues: see [SECURITY.md](SECURITY.md).
 
 Questions and ideas: GitHub Issues and Discussions. Contact: info@agenticworkflowprotocol.org
