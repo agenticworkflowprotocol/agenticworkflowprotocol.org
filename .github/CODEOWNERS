@@ -1,0 +1,4 @@
+# Owners of the paths of this repository. GitHub asks them for a review of a pull request that
+# changes a path. A review is requested, not required: GOVERNANCE.md ("How changes are reviewed")
+# says what is enforced. The list of maintainers is in MAINTAINERS.md.
+* @weisser-dev

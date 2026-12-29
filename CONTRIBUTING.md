@@ -12,6 +12,11 @@ Thanks for helping to shape the Agentic Workflow Protocol. By participating you 
 
 ## Ground rules
 
+The binding rules for every change are in [AGENTS.md](AGENTS.md#rules-for-every-change); they hold
+for people and for agents. In short: one pull request per concern, documentation changes together
+with the code, the pull request states its benefit and what was checked, and the required checks
+are green before the merge.
+
 - **English** for specification text, code, comments, commit messages, issues and PRs.
 - **One concern per pull request** and per commit.
 - **Normative language**: use the key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY only in
@@ -48,8 +53,8 @@ change and what the tools need:
   the same commit. Add what the change needs there (version lists, exports, types, tests).
 - The editor shows the new or changed fields; add examples and tests.
 - `npm ci`, then `npm run test:all` in the root runs the conformance suite and the tests of both
-  packages. The workflow `packages` runs the same on every pull request that touches the schemas,
-  the conformance suite, the examples or the packages, and it must pass before the merge.
+  packages. The workflows `packages`, `pages` and `pull-request` run on every pull request. Their jobs are
+  required checks: a pull request cannot be merged into `main` while one of them fails.
 
 If a tool needs no change, the tests show it; you do not have to say so. The detailed steps for a
 new API version are in [AGENTS.md](AGENTS.md#new-api-versions).

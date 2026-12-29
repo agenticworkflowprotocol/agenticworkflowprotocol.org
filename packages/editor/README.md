@@ -41,11 +41,11 @@ npm install --save-exact @agenticworkflowprotocol/editor
 ```
 
 Every push to `main` of the repository with a new `version` in this package's `package.json` is released automatically: tag `editor-v<version>`, GitHub release and npm with provenance (`.github/workflows/publish.yml`). Without registry access, install the
-tarball of a [GitHub release](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/releases). Releases up to 1.0.1 were made in the former repository `awp-editor`, which is archived; their tarballs are still there:
+tarball of a [GitHub release](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/releases). Releases up to 1.0.1 were made in the former repository `awp-editor`, which is archived; their tarballs are still there. From 1.0.2 on:
 
 ```sh
 npm install --save-exact \
-  https://github.com/agenticworkflowprotocol/awp-editor/releases/download/v0.1.1/agenticworkflowprotocol-editor-0.1.1.tgz
+  https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org/releases/download/editor-v1.0.2/agenticworkflowprotocol-editor-1.0.2.tgz
 ```
 
 The release also contains `awp-viewer.mjs` and `awp-editor.mjs` as single files and `SHA256SUMS`.

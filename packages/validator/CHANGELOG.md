@@ -4,7 +4,7 @@ All notable changes are documented in this file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.2] - 2026-12-29
 
 ### Added
 
@@ -16,8 +16,9 @@ All notable changes are documented in this file. The format is based on
 
 - The package moved into the repository of the specification
   ([agenticworkflowprotocol.org](https://github.com/agenticworkflowprotocol/agenticworkflowprotocol.org), directory `packages/validator`). The former repository `awp-validator` is
-  archived. The npm package name, its version and its contents are unchanged; no release was made
-  for the move. `vendor/awp/` is generated from the specification of the same commit by
+  archived. The npm package name and its behaviour are unchanged. This release is the first one
+  from the new repository: the package metadata (repository, issue tracker) and the README point
+  to it. `vendor/awp/` is generated from the specification of the same commit by
   `scripts/sync-spec.mjs` and is no longer committed; the script finds the modules of the semantic
   rules by following their imports. Release tags are `validator-v<version>` from now on.
 
